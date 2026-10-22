@@ -73,8 +73,6 @@ services:
       CASSANDRA_CLUSTER_NAME: xiaohashu
       CASSANDRA_DC: datacenter1
       CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
-      CASSANDRA_BROADCAST_ADDRESS: ${CASSANDRA_BROADCAST_ADDRESS:-}
-      CASSANDRA_BROADCAST_RPC_ADDRESS: ${CASSANDRA_BROADCAST_RPC_ADDRESS:-}
       HEAP_NEWSIZE: 64M
       MAX_HEAP_SIZE: 256M
     ports:
@@ -124,18 +122,10 @@ services:
     mem_limit: 320m
     depends_on:
       - rocketmq-namesrv
-    command:
-      - sh
-      - -c
-      - |
-        if [ -n "$$BROKER_IP" ]; then
-          sed -i "s/^brokerIP1=.*/brokerIP1=$$BROKER_IP/" /home/rocketmq/conf/broker.conf
-        fi
-        sh mqbroker -c /home/rocketmq/conf/broker.conf
+    command: sh mqbroker -c /home/rocketmq/conf/broker.conf
     environment:
       TZ: Asia/Shanghai
       NAMESRV_ADDR: rocketmq-namesrv:9876
-      BROKER_IP: ${BROKER_IP:-}
       JAVA_OPT_EXT: "-Xms192m -Xmx192m -Xmn96m"
     ports:
       - "${INFRA_BIND_IP:-127.0.0.1}:10909:10909"
@@ -157,6 +147,9 @@ services:
       MODE: standalone
       PREFER_HOST_MODE: hostname
       NACOS_AUTH_ENABLE: "false"
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:-serverIdentity}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:-security}
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:-SecretKey012345678901234567890123456789012345678901234567890123456789}
       JVM_XMS: 192m
       JVM_XMX: 320m
       JVM_XMN: 96m
