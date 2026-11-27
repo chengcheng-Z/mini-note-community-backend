@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import {
   HomePage,
   LoginPage,
+  MessagesPage,
   NoteDetailPage,
   NotFoundPage,
   ProfilePage,
@@ -17,6 +18,14 @@ export default function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/note/:id" element={<NoteDetailPage />} />
+        <Route
+          path="/messages"
+          element={
+            <RequireAuth>
+              <MessagesPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="/publish"
           element={

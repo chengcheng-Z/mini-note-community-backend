@@ -3,6 +3,7 @@ import styles from "./TabBar.module.css";
 
 const tabs = [
   { to: "/", label: "首页", icon: "home" },
+  { to: "/messages", label: "消息", icon: "message" },
   { to: "/publish", label: "发布", icon: "plus" },
   { to: "/profile", label: "我的", icon: "user" },
 ];
@@ -40,6 +41,25 @@ function Icon({ name }: { name: string }) {
         aria-hidden="true"
       >
         <path d="M12 5v14M5 12h14" />
+      </svg>
+    );
+  }
+
+  if (name === "message") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-5 3 1.4-5.2A8.5 8.5 0 1 1 21 11.5Z" />
+        <path d="M8.5 11.5h7M8.5 14.5h4" />
       </svg>
     );
   }

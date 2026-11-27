@@ -4,7 +4,6 @@ import type { NoteType } from "@/api/types";
 import BackToTop from "@/components/BackToTop";
 import NoteFeed from "@/components/NoteFeed";
 import SearchBar from "@/components/SearchBar";
-import { EmptyState } from "@/components/states";
 import { saveHomeScroll } from "@/lib/scrollMemory";
 import styles from "./HomePage.module.css";
 
@@ -12,7 +11,6 @@ const TYPE_CHIPS = [
   { value: "all", label: "全部" },
   { value: "video", label: "视频" },
   { value: "note", label: "笔记" },
-  { value: "live", label: "直播" },
 ];
 
 export default function HomePage() {
@@ -21,7 +19,6 @@ export default function HomePage() {
   const typeParam = searchParams.get("type") ?? "all";
   const noteType: NoteType | undefined =
     typeParam === "video" ? 1 : typeParam === "note" ? 0 : undefined;
-  const isLive = typeParam === "live";
 
   useEffect(() => {
     function handleScroll() {
@@ -76,19 +73,12 @@ export default function HomePage() {
         ))}
       </div>
 
-      {isLive ? (
-        <EmptyState
-          title="直播功能准备中"
-          description="后端暂未提供直播能力，先看看视频和笔记吧。"
-        />
-      ) : (
-        <NoteFeed
-          tab="recommend"
-          noteType={noteType}
-          restoreScroll
-          emptyTitle={emptyTitle}
-        />
-      )}
+      <NoteFeed
+        tab="recommend"
+        noteType={noteType}
+        restoreScroll
+        emptyTitle={emptyTitle}
+      />
 
       <BackToTop />
     </div>

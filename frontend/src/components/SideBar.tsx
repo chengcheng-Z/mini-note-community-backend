@@ -43,12 +43,11 @@ function Icon({ name }: { name: string }) {
     );
   }
 
-  if (name === "live") {
+  if (name === "message") {
     return (
       <svg {...common}>
-        <circle cx="12" cy="12" r="2.5" />
-        <path d="M7.5 16.5a6 6 0 0 1 0-9M16.5 7.5a6 6 0 0 1 0 9" />
-        <path d="M4.5 19.5a10 10 0 0 1 0-15M19.5 4.5a10 10 0 0 1 0 15" />
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-5 3 1.4-5.2A8.5 8.5 0 1 1 21 11.5Z" />
+        <path d="M8.5 11.5h7M8.5 14.5h4" />
       </svg>
     );
   }
@@ -81,13 +80,15 @@ const TYPE_ITEMS: NavItem[] = [
   { label: "发现", to: "/", type: "all", icon: "compass" },
   { label: "视频", to: "/?type=video", type: "video", icon: "video" },
   { label: "笔记", to: "/?type=note", type: "note", icon: "note" },
-  { label: "直播", to: "/?type=live", type: "live", icon: "live", badge: "LIVE" },
 ];
 
 const ACTION_ITEMS = [
   { label: "发布", to: "/publish", icon: "plus" },
+  { label: "消息", to: "/messages", icon: "message" },
   { label: "我的", to: "/profile", icon: "user" },
 ];
+
+const PRIVATE_ACTION_PATHS = new Set(["/profile"]);
 
 export default function SideBar() {
   const location = useLocation();
@@ -96,7 +97,7 @@ export default function SideBar() {
   const currentType = searchParams.get("type") ?? "all";
   const actionItems = isLoggedIn
     ? ACTION_ITEMS
-    : ACTION_ITEMS.filter((item) => item.to !== "/profile");
+    : ACTION_ITEMS.filter((item) => !PRIVATE_ACTION_PATHS.has(item.to));
 
   return (
     <aside className={styles.sidebar} aria-label="侧边导航">
@@ -141,7 +142,9 @@ export default function SideBar() {
           const prefetch =
             item.to === "/publish"
               ? pageLoaders.publish
-              : pageLoaders.profile;
+              : item.to === "/messages"
+                ? pageLoaders.messages
+                : pageLoaders.profile;
 
           return (
             <Link

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -83,12 +83,22 @@ describe("HomePage", () => {
     );
   });
 
-  test("shows the live placeholder", async () => {
+  test("shows the messages entry in the sidebar", () => {
+    renderHome();
+
+    const sidebar = screen.getByRole("complementary", { name: "侧边导航" });
+
+    expect(within(sidebar).getByRole("link", { name: "消息" })).toHaveAttribute(
+      "href",
+      "/messages",
+    );
+  });
+
+  test("removes the live entry", async () => {
     renderHome("/?type=live");
 
-    expect(
-      await screen.findByText("直播功能准备中"),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(await screen.findAllByRole("article")).not.toHaveLength(0);
+    expect(screen.queryByText("直播功能准备中")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "直播" })).not.toBeInTheDocument();
   });
 });
