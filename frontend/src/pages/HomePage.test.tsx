@@ -48,16 +48,6 @@ describe("HomePage", () => {
     expect(await screen.findAllByRole("article")).toHaveLength(10);
   });
 
-  test("asks unauthenticated users to log in when opening the follow tab", async () => {
-    renderHome();
-
-    fireEvent.click(screen.getByRole("tab", { name: "关注" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "登录" }),
-    ).toBeInTheDocument();
-  });
-
   test("shows an error state with retry when the feed fails", async () => {
     server.use(
       http.post("*/api/note/feed", () =>

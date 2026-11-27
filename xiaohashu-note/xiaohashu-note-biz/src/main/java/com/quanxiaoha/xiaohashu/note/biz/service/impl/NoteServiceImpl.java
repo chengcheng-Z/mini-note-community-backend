@@ -7,20 +7,27 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.base.Preconditions;
 import com.quanxiaoha.framework.biz.context.holder.LoginUserContextHolder;
 import com.quanxiaoha.framework.common.exception.BizException;
+import com.quanxiaoha.framework.common.response.PageResponse;
 import com.quanxiaoha.framework.common.response.Response;
 import com.quanxiaoha.framework.common.util.JsonUtils;
+import com.quanxiaoha.xiaohashu.count.dto.rsp.FindNoteCountRspDTO;
+import com.quanxiaoha.xiaohashu.count.model.dto.LikeUnlikeMqDTO;
 import com.quanxiaoha.xiaohashu.note.biz.constant.MQConstants;
 import com.quanxiaoha.xiaohashu.note.biz.constant.RedisKeyConstants;
 import com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteDO;
+import com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteLikeDO;
 import com.quanxiaoha.xiaohashu.note.biz.domain.mapper.NoteDOMapper;
+import com.quanxiaoha.xiaohashu.note.biz.domain.mapper.NoteLikeDOMapper;
 import com.quanxiaoha.xiaohashu.note.biz.domain.mapper.TopicDOMapper;
 import com.quanxiaoha.xiaohashu.note.biz.enums.NoteStatusEnum;
 import com.quanxiaoha.xiaohashu.note.biz.enums.NoteTypeEnum;
 import com.quanxiaoha.xiaohashu.note.biz.enums.NoteVisibleEnum;
 import com.quanxiaoha.xiaohashu.note.biz.enums.ResponseCodeEnum;
 import com.quanxiaoha.xiaohashu.note.biz.model.vo.*;
+import com.quanxiaoha.xiaohashu.note.biz.rpc.CountRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.DistributedIdGeneratorRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.KeyValueRpcService;
+import com.quanxiaoha.xiaohashu.note.biz.rpc.RelationRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.UserRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.service.NoteService;
 import com.quanxiaoha.xiaohashu.user.dto.resp.FindUserByIdRspDTO;
@@ -30,20 +37,31 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.rocketmq.client.producer.SendCallback;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -60,6 +78,15 @@ public class NoteServiceImpl implements NoteService {
      private KeyValueRpcService keyValueRpcService;
     @Resource
     private UserRpcService userRpcService;
+
+    @Resource
+    private NoteLikeDOMapper noteLikeDOMapper;
+
+    @Resource
+    private CountRpcService countRpcService;
+
+    @Resource
+    private RelationRpcService relationRpcService;
 
     @Resource(name = "taskExecutor")
     private ThreadPoolTaskExecutor threadPoolTaskExecutor;
@@ -84,7 +111,7 @@ public class NoteServiceImpl implements NoteService {
      */
     @Override
 
-    public Response<?> publishNote(PublishNoteReqVO publishNoteReqVO) {
+    public Response<Long> publishNote(PublishNoteReqVO publishNoteReqVO) {
         //笔记类型
         Integer type =publishNoteReqVO.getType();
 
@@ -155,16 +182,26 @@ public class NoteServiceImpl implements NoteService {
                     .contentUuid(contentUuid)
                     .build();
            try{
-               noteDOMapper.insert(noteDO);
+               int inserted = noteDOMapper.insert(noteDO);
+
+               if (inserted <= 0) {
+                   throw new BizException(ResponseCodeEnum.NOTE_PUBLISH_FAIL);
+               }
            }catch (Exception e){
                log.error("==> 笔记存储失败", e);
 
                // RPC: 笔记保存失败，则删除笔记内容
                if (StringUtils.isNotBlank(contentUuid)) {
                    keyValueRpcService.deleteNoteContent(contentUuid);
-           }
+               }
+
+               if (e instanceof BizException bizException) {
+                   throw bizException;
+               }
+
+               throw new BizException(ResponseCodeEnum.NOTE_PUBLISH_FAIL);
         }
-           return Response.success();
+           return Response.success(noteDO.getId());
     }
 
     /**
@@ -183,7 +220,7 @@ public class NoteServiceImpl implements NoteService {
             log.info("==> 命中了本地缓存；{}", findNoteDetailRspVOStrLocalCache);
             // 可见性校验
             checkNoteVisibleFromVO(userId, findNoteDetailRspVO);
-            return Response.success(findNoteDetailRspVO);
+            return Response.success(enrichNoteDetail(findNoteDetailRspVO, userId));
         }
 
 
@@ -202,7 +239,7 @@ public class NoteServiceImpl implements NoteService {
             // 可见性校验
             checkNoteVisibleFromVO(userId, findNoteDetailRspVO);
 
-            return Response.success(findNoteDetailRspVO);
+            return Response.success(enrichNoteDetail(findNoteDetailRspVO, userId));
         }
 
 
@@ -282,7 +319,7 @@ public class NoteServiceImpl implements NoteService {
 
 
 
-        return Response.success(findNoteDetailRspVO);
+        return Response.success(enrichNoteDetail(findNoteDetailRspVO, userId));
     }
     /**
      * 笔记更新
@@ -567,6 +604,274 @@ public class NoteServiceImpl implements NoteService {
         log.info("====> MQ：删除笔记本地缓存发送成功...");
 
         return Response.success();
+    }
+
+    @Override
+    public PageResponse<FindNoteFeedRspVO> findNoteFeed(FindNoteFeedReqVO findNoteFeedReqVO) {
+        FindNoteFeedReqVO req = Objects.isNull(findNoteFeedReqVO)
+                ? FindNoteFeedReqVO.builder().build()
+                : findNoteFeedReqVO;
+        int pageNo = Objects.isNull(req.getPageNo()) || req.getPageNo() < 1 ? 1 : req.getPageNo();
+        int pageSize = Objects.isNull(req.getPageSize())
+                ? 10 : Math.min(Math.max(req.getPageSize(), 1), 50);
+        String tab = StringUtils.defaultIfBlank(req.getTab(), "recommend");
+        Integer noteType = req.getNoteType();
+
+        if (Objects.nonNull(noteType) && !Objects.equals(noteType, 0) && !Objects.equals(noteType, 1)) {
+            noteType = null;
+        }
+
+        Long userId = LoginUserContextHolder.getUserId();
+        Long creatorId = null;
+        List<Long> creatorIds = null;
+        boolean includePrivate = false;
+
+        if (Objects.equals(tab, "mine")) {
+            if (Objects.isNull(userId)) {
+                return emptyFeed(pageNo, pageSize);
+            }
+            creatorId = userId;
+            includePrivate = true;
+        } else if (Objects.equals(tab, "follow")) {
+            if (Objects.isNull(userId)) {
+                return emptyFeed(pageNo, pageSize);
+            }
+            creatorIds = relationRpcService.findFollowingUserIds();
+
+            if (CollUtil.isEmpty(creatorIds)) {
+                return emptyFeed(pageNo, pageSize);
+            }
+        }
+
+        long total = noteDOMapper.countFeed(creatorId, creatorIds, noteType, includePrivate);
+
+        if (total <= 0) {
+            return emptyFeed(pageNo, pageSize);
+        }
+
+        long offset = PageResponse.getOffset(pageNo, pageSize);
+        List<NoteDO> notes = noteDOMapper.selectFeed(creatorId, creatorIds, noteType, includePrivate, offset, pageSize);
+
+        if (CollUtil.isEmpty(notes)) {
+            return PageResponse.success(Collections.emptyList(), pageNo, total, pageSize);
+        }
+
+        List<Long> noteIds = notes.stream().map(NoteDO::getId).toList();
+        List<Long> creatorUserIds = notes.stream().map(NoteDO::getCreatorId).distinct().toList();
+        Map<Long, FindUserByIdRspDTO> userMap = userRpcService.findByIds(creatorUserIds);
+
+        Map<Long, FindNoteCountRspDTO> noteCountMap = countRpcService.findNoteCounts(noteIds);
+
+        Set<Long> likedNoteIds = Objects.isNull(userId)
+                ? Collections.emptySet()
+                : new HashSet<>(noteLikeDOMapper.selectLikedNoteIds(userId, noteIds));
+
+        List<FindNoteFeedRspVO> items = notes.stream()
+                .map(note -> {
+                    FindUserByIdRspDTO creator = userMap.get(note.getCreatorId());
+                    String creatorName = Objects.isNull(creator)
+                            ? "用户" + note.getCreatorId()
+                            : creator.getNickName();
+                    String avatar = Objects.isNull(creator) ? "" : creator.getAvatar();
+
+                    return FindNoteFeedRspVO.builder()
+                            .id(note.getId())
+                            .type(note.getType())
+                            .title(note.getTitle())
+                            .cover(firstImage(note))
+                            .videoUri(note.getVideoUri())
+                            .creator(FindNoteFeedRspVO.Creator.builder()
+                                    .id(note.getCreatorId())
+                                    .nickName(creatorName)
+                                    .avatar(avatar)
+                                    .build())
+                            .likeCount(Objects.requireNonNullElse(
+                                    Objects.isNull(noteCountMap.get(note.getId()))
+                                            ? null : noteCountMap.get(note.getId()).getLikeTotal(),
+                                    0L))
+                            .liked(likedNoteIds.contains(note.getId()))
+                            .createTime(note.getCreateTime())
+                            .build();
+                })
+                .toList();
+
+        return PageResponse.success(items, pageNo, total, pageSize);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Response<?> likeNote(LikeNoteReqVO likeNoteReqVO) {
+        Long noteId = likeNoteReqVO.getNoteId();
+        Long userId = LoginUserContextHolder.getUserId();
+        Preconditions.checkArgument(Objects.nonNull(userId), "请先登录");
+
+        boolean changed = changeNoteLike(noteId, true, userId);
+
+        if (changed) {
+            sendLikeMqAfterCommit(userId, noteId, 1);
+        }
+
+        return Response.success();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Response<?> unlikeNote(LikeNoteReqVO likeNoteReqVO) {
+        Long noteId = likeNoteReqVO.getNoteId();
+        Long userId = LoginUserContextHolder.getUserId();
+        Preconditions.checkArgument(Objects.nonNull(userId), "请先登录");
+
+        boolean changed = changeNoteLike(noteId, false, userId);
+
+        if (changed) {
+            sendLikeMqAfterCommit(userId, noteId, 0);
+        }
+
+        return Response.success();
+    }
+
+    @Override
+    public Map<String, Boolean> findLikedStatus(LikedStatusReqVO likedStatusReqVO) {
+        Map<String, Boolean> result = new LinkedHashMap<>();
+        List<Long> noteIds = likedStatusReqVO.getNoteIds();
+
+        if (CollUtil.isEmpty(noteIds)) {
+            return result;
+        }
+
+        Long userId = LoginUserContextHolder.getUserId();
+
+        Set<Long> likedNoteIds = Objects.isNull(userId)
+                ? Collections.emptySet()
+                : new HashSet<>(noteLikeDOMapper.selectLikedNoteIds(userId, noteIds));
+
+        noteIds.forEach(noteId -> result.put(String.valueOf(noteId), likedNoteIds.contains(noteId)));
+        return result;
+    }
+
+    private PageResponse<FindNoteFeedRspVO> emptyFeed(int pageNo, int pageSize) {
+        return PageResponse.success(Collections.emptyList(), pageNo, 0, pageSize);
+    }
+
+    private String firstImage(NoteDO note) {
+        if (!Objects.equals(note.getType(), NoteTypeEnum.IMAGE_TEXT.getCode())
+                || StringUtils.isBlank(note.getImgUris())) {
+            return "";
+        }
+
+        return note.getImgUris().split(",")[0];
+    }
+
+    /**
+     * 变更点赞状态，只有状态真正发生变化才返回 true
+     */
+    private boolean changeNoteLike(Long noteId, boolean liked, Long userId) {
+        NoteDO noteDO = noteDOMapper.selectByPrimaryKey(noteId);
+
+        if (Objects.isNull(noteDO)) {
+            throw new BizException(ResponseCodeEnum.NOTE_NOT_FOUND);
+        }
+
+        NoteLikeDO noteLikeDO = noteLikeDOMapper.selectByUserIdAndNoteId(userId, noteId);
+
+        if (liked) {
+            if (Objects.isNull(noteLikeDO)) {
+                try {
+                    noteLikeDOMapper.insertSelective(NoteLikeDO.builder()
+                            .userId(userId)
+                            .noteId(noteId)
+                            .createTime(LocalDateTime.now())
+                            .status(1)
+                            .build());
+                    return true;
+                } catch (DuplicateKeyException e) {
+                    log.info("==> 并发点赞，记录已存在, userId: {}, noteId: {}", userId, noteId);
+                    return false;
+                }
+            }
+
+            if (Objects.equals(noteLikeDO.getStatus(), 1)) {
+                return false;
+            }
+
+            return noteLikeDOMapper.updateStatus(noteLikeDO.getId(), 1, 0) == 1;
+        }
+
+        if (Objects.isNull(noteLikeDO) || Objects.equals(noteLikeDO.getStatus(), 0)) {
+            return false;
+        }
+
+        return noteLikeDOMapper.updateStatus(noteLikeDO.getId(), 0, 1) == 1;
+    }
+
+    /**
+     * 事务提交后再发 MQ，避免点赞回滚但计数已增加
+     */
+    private void sendLikeMqAfterCommit(Long userId, Long noteId, int type) {
+        LikeUnlikeMqDTO messageDTO = LikeUnlikeMqDTO.builder()
+                .eventId(UUID.randomUUID().toString())
+                .userId(userId)
+                .noteId(noteId)
+                .type(type)
+                .createTime(LocalDateTime.now())
+                .build();
+
+        String payload = JsonUtils.toJsonString(messageDTO);
+        Message<String> message = MessageBuilder.withPayload(payload).build();
+        String hashKey = String.valueOf(noteId);
+
+        Runnable sendTask = () -> rocketMQTemplate.asyncSendOrderly(MQConstants.TOPIC_LIKE_UNLIKE, message,
+                hashKey, new SendCallback() {
+                    @Override
+                    public void onSuccess(SendResult sendResult) {
+                        log.info("==> 笔记点赞计数 MQ 发送成功, sendResult: {}", sendResult);
+                    }
+
+                    @Override
+                    public void onException(Throwable throwable) {
+                        log.error("==> 笔记点赞计数 MQ 发送异常: ", throwable);
+                    }
+                });
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sendTask.run();
+                }
+            });
+        } else {
+            sendTask.run();
+        }
+    }
+
+    private FindNoteDetailRspVO enrichNoteDetail(FindNoteDetailRspVO findNoteDetailRspVO, Long userId) {
+        if (Objects.isNull(findNoteDetailRspVO)) {
+            return null;
+        }
+
+        FindNoteCountRspDTO noteCountDTO = countRpcService
+                .findNoteCounts(Collections.singletonList(findNoteDetailRspVO.getId()))
+                .get(findNoteDetailRspVO.getId());
+
+        findNoteDetailRspVO.setLikeCount(Objects.isNull(noteCountDTO)
+                ? 0L
+                : Objects.requireNonNullElse(noteCountDTO.getLikeTotal(), 0L));
+
+        boolean liked = false;
+
+        if (Objects.nonNull(userId)) {
+            NoteLikeDO noteLikeDO = noteLikeDOMapper.selectByUserIdAndNoteId(userId, findNoteDetailRspVO.getId());
+            liked = Objects.nonNull(noteLikeDO) && Objects.equals(noteLikeDO.getStatus(), 1);
+        }
+
+        findNoteDetailRspVO.setLiked(liked);
+        return findNoteDetailRspVO;
+    }
+
+    private void evictNoteDetailCache(Long noteId) {
+        redisTemplate.delete(RedisKeyConstants.buildNoteDetailKey(noteId));
+        LOCAL_CACHE.invalidate(noteId);
     }
 
     public void checkNoteVisible(Integer visible,Long currUserId,Long creatorId){

@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { NoteFeedItem } from "@/api/types";
 import { formatCount, formatDuration } from "@/lib/format";
+import { pageLoaders } from "@/routes/pages";
 import styles from "./NoteCard.module.css";
 
 function HeartIcon() {
@@ -74,12 +75,26 @@ function VideoPreview({ src, poster }: { src: string; poster: string }) {
   );
 }
 
-export default function NoteCard({ note }: { note: NoteFeedItem }) {
+export default function NoteCard({
+  note,
+  index = 0,
+}: {
+  note: NoteFeedItem;
+  index?: number;
+}) {
   const duration = formatDuration(note.videoDuration);
 
   return (
-    <article className={styles.card}>
-      <Link to={`/note/${note.id}`} className={styles.link}>
+    <article
+      className={styles.card}
+      style={{ "--i": index } as CSSProperties}
+    >
+      <Link
+        to={`/note/${note.id}`}
+        className={styles.link}
+        onMouseEnter={() => void pageLoaders.noteDetail()}
+        onFocus={() => void pageLoaders.noteDetail()}
+      >
         <div className={styles.coverWrap}>
           {note.type === 1 && note.videoUri ? (
             <VideoPreview src={note.videoUri} poster={note.cover} />

@@ -29,6 +29,10 @@ public class SaTokenConfigure {
                     SaRouter.match("/**") // 拦截所有路由
                             .notMatch("/auth/login") // 排除登录接口
                             .notMatch("/auth/verification/code/send") // 排除验证码发送接口
+                            .notMatch("/note/feed") // 首页信息流游客可读
+                            .notMatch("/note/detail") // 笔记详情游客可读
+                            .notMatch("/user/findById") // 作者信息游客可读
+                            .notMatch("/user/findByIds") // 批量作者信息游客可读
                             .check(r -> StpUtil.checkLogin()) // 校验是否登录
                     ;
 

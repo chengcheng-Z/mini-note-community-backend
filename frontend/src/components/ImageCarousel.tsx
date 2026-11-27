@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImageLightbox from "./ImageLightbox";
 import styles from "./ImageCarousel.module.css";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
@@ -24,6 +25,7 @@ export default function ImageCarousel({
   title: string;
 }) {
   const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
 
   if (images.length === 0) {
     return <div className={styles.placeholder}>暂无图片</div>;
@@ -40,11 +42,29 @@ export default function ImageCarousel({
 
   return (
     <div className={styles.carousel}>
-      <img
-        className={styles.image}
-        src={images[current]}
-        alt={`${title} 第 ${current + 1} 张`}
-      />
+      <button
+        type="button"
+        className={styles.imageButton}
+        aria-label="查看大图"
+        onClick={() => setOpen(true)}
+      >
+        <img
+          className={styles.image}
+          src={images[current]}
+          alt={`${title} 第 ${current + 1} 张`}
+        />
+      </button>
+
+      {open && (
+        <ImageLightbox
+          images={images}
+          index={current}
+          title={title}
+          onIndexChange={setIndex}
+          onClose={() => setOpen(false)}
+        />
+      )}
+
 
       {images.length > 1 && (
         <>

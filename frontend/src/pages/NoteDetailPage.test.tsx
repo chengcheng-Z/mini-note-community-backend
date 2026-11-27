@@ -119,6 +119,16 @@ describe("NoteDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  test("shows placeholders for collect and comment", async () => {
+    renderNote("/note/1001");
+
+    fireEvent.click(await screen.findByRole("button", { name: "收藏" }));
+    expect(await screen.findByText("收藏功能开发中")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "评论" }));
+    expect(await screen.findByText("评论功能开发中")).toBeInTheDocument();
+  });
+
   test("asks unauthenticated users to log in before liking", async () => {
     renderNote("/note/1001", false);
 

@@ -1,16 +1,12 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import type { FeedTab, NoteType } from "@/api/types";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import type { NoteType } from "@/api/types";
+import BackToTop from "@/components/BackToTop";
 import NoteFeed from "@/components/NoteFeed";
+import SearchBar from "@/components/SearchBar";
 import { EmptyState } from "@/components/states";
-import { useAuth } from "@/auth/useAuth";
 import { saveHomeScroll } from "@/lib/scrollMemory";
 import styles from "./HomePage.module.css";
-
-const TABS: Array<{ key: FeedTab; label: string }> = [
-  { key: "recommend", label: "推荐" },
-  { key: "follow", label: "关注" },
-];
 
 const TYPE_CHIPS = [
   { value: "all", label: "全部" },
@@ -20,10 +16,7 @@ const TYPE_CHIPS = [
 ];
 
 export default function HomePage() {
-  const [tab, setTab] = useState<FeedTab>("recommend");
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isLoggedIn } = useAuth();
-  const navigate = useNavigate();
 
   const typeParam = searchParams.get("type") ?? "all";
   const noteType: NoteType | undefined =
@@ -38,15 +31,6 @@ export default function HomePage() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  function selectTab(nextTab: FeedTab) {
-    if (nextTab === "follow" && !isLoggedIn) {
-      navigate("/login?redirect=%2F");
-      return;
-    }
-
-    setTab(nextTab);
-  }
 
   function selectType(value: string) {
     const next = new URLSearchParams(searchParams);
@@ -71,22 +55,7 @@ export default function HomePage() {
     <div className={styles.page}>
       <h1 className="sr-only">首页</h1>
 
-      <div className={styles.tabs} role="tablist" aria-label="内容分类">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={
-              tab === item.key ? `${styles.tab} ${styles.active}` : styles.tab
-            }
-            onClick={() => selectTab(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <SearchBar />
 
       <div className={styles.typeChips} role="tablist" aria-label="内容类型">
         {TYPE_CHIPS.map((item) => (
@@ -114,12 +83,14 @@ export default function HomePage() {
         />
       ) : (
         <NoteFeed
-          tab={tab}
+          tab="recommend"
           noteType={noteType}
           restoreScroll
           emptyTitle={emptyTitle}
         />
       )}
+
+      <BackToTop />
     </div>
   );
 }

@@ -119,14 +119,15 @@ services:
   rocketmq-broker:
     image: apache/rocketmq:4.9.4
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    user: "0:0"
     depends_on:
       - rocketmq-namesrv
     command: sh mqbroker -c /home/rocketmq/conf/broker.conf
     environment:
       TZ: Asia/Shanghai
       NAMESRV_ADDR: rocketmq-namesrv:9876
-      JAVA_OPT_EXT: "-Xms192m -Xmx192m -Xmn96m"
+      JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m"
     ports:
       - "${INFRA_BIND_IP:-127.0.0.1}:10909:10909"
       - "${INFRA_BIND_IP:-127.0.0.1}:10911:10911"

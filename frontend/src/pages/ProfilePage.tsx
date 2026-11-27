@@ -5,6 +5,7 @@ import { fetchMe } from "@/api/users";
 import NoteFeed from "@/components/NoteFeed";
 import { EmptyState, ErrorState } from "@/components/states";
 import { useRelationList } from "@/hooks/useRelationList";
+import { useProfileStats } from "@/hooks/useProfileStats";
 import { useAuth } from "@/auth/useAuth";
 import styles from "./ProfilePage.module.css";
 
@@ -92,6 +93,10 @@ export default function ProfilePage() {
     queryKey: ["me"],
     queryFn: fetchMe,
   });
+  const stats = useProfileStats(meQuery.data?.id ?? 0);
+  const noteTotal = stats.data?.notes ?? "—";
+  const followingTotal = stats.data?.following ?? "—";
+  const fansTotal = stats.data?.fans ?? "—";
 
   return (
     <div className={styles.page}>
@@ -112,27 +117,47 @@ export default function ProfilePage() {
 
       {meQuery.data && (
         <header className={styles.header}>
-          <img
-            className={styles.avatar}
-            src={meQuery.data.avatar}
-            alt=""
-            loading="lazy"
-          />
-          <div className={styles.info}>
-            <h2 className={styles.nickname}>{meQuery.data.nickName}</h2>
-            {meQuery.data.introduction && (
-              <p className={styles.introduction}>
-                {meQuery.data.introduction}
-              </p>
-            )}
+          <div className={styles.banner} aria-hidden="true" />
+
+          <div className={styles.headerBody}>
+            <img
+              className={styles.avatar}
+              src={meQuery.data.avatar}
+              alt=""
+              loading="lazy"
+            />
+            <div className={styles.info}>
+              <h2 className={styles.nickname}>{meQuery.data.nickName}</h2>
+              {meQuery.data.introduction && (
+                <p className={styles.introduction}>
+                  {meQuery.data.introduction}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              className={styles.logout}
+              onClick={() => void logout()}
+            >
+              退出登录
+            </button>
           </div>
-          <button
-            type="button"
-            className={styles.logout}
-            onClick={() => void logout()}
+
+          <div
+            className={styles.stats}
+            data-testid="profile-stats"
+            aria-label={`${noteTotal} 个笔记，${followingTotal} 个关注，${fansTotal} 个粉丝`}
           >
-            退出登录
-          </button>
+            <span>
+              <strong>{noteTotal}</strong>笔记
+            </span>
+            <span>
+              <strong>{followingTotal}</strong>关注
+            </span>
+            <span>
+              <strong>{fansTotal}</strong>粉丝
+            </span>
+          </div>
         </header>
       )}
 

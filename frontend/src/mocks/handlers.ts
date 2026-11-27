@@ -136,8 +136,8 @@ export const handlers = [
 
   http.post("*/api/note/publish", async ({ request }) => {
     const body = (await request.json()) as PublishNoteRequest;
-    publishNote(body);
-    return ok(null);
+    const noteId = publishNote(body);
+    return ok(noteId);
   }),
 
   http.post("*/api/relation/follow", async ({ request }) => {
@@ -180,10 +180,6 @@ export const handlers = [
   }),
 
   http.post("*/api/file/upload", () =>
-    ok(
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#fe2c55"/><circle cx="300" cy="360" r="140" fill="rgba(255,255,255,0.2)"/></svg>',
-      )}`,
-    ),
+    ok("/seed/cover-4.jpg"),
   ),
 ];

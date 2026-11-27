@@ -43,6 +43,15 @@ public interface RelationService {
      */
     PageResponse<FindFansUserRspVO> findFansList(FindFansListReqVO findFansListReqVO);
 
+    /**
+     * 当前登录用户是否关注了目标用户
+     */
+    boolean isFollowing(Long targetUserId);
+
+    /**
+     * 当前登录用户关注的作者 ID 列表
+     */
+    List<Long> findFollowingUserIds();
 
 }
 

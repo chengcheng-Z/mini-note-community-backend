@@ -60,6 +60,7 @@ describe("PublishPage", () => {
 
   test("rejects unsupported file types", async () => {
     renderPublish();
+    await screen.findByRole("heading", { name: "发布笔记" });
     const file = new File(["hello"], "a.txt", { type: "text/plain" });
 
     fireEvent.change(screen.getByLabelText("选择图片"), {
@@ -75,6 +76,7 @@ describe("PublishPage", () => {
   test("uploads an image and publishes an image note", async () => {
     uploadMock.mockResolvedValue("https://cdn/uploaded.png");
     renderPublish();
+    await screen.findByRole("heading", { name: "发布笔记" });
     const file = new File(["hello"], "a.png", { type: "image/png" });
 
     fireEvent.change(screen.getByLabelText("选择图片"), {
@@ -104,9 +106,24 @@ describe("PublishPage", () => {
     });
   });
 
+  test("uploads an image dropped onto the upload area", async () => {
+    uploadMock.mockResolvedValue("https://cdn/dropped.png");
+    renderPublish();
+    await screen.findByRole("heading", { name: "发布笔记" });
+    const file = new File(["hello"], "drop.png", { type: "image/png" });
+
+    fireEvent.drop(screen.getByTestId("image-dropzone"), {
+      dataTransfer: { files: [file] },
+    });
+
+    await waitFor(() => expect(uploadMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("1 / 9")).toBeInTheDocument();
+  });
+
   test("publishes a video note", async () => {
     uploadMock.mockResolvedValue("https://cdn/uploaded.mp4");
     renderPublish();
+    await screen.findByRole("heading", { name: "发布笔记" });
     const file = new File(["video"], "a.mp4", { type: "video/mp4" });
 
     fireEvent.click(screen.getByRole("button", { name: "视频" }));
@@ -132,6 +149,7 @@ describe("PublishPage", () => {
   test("shows an upload error", async () => {
     uploadMock.mockRejectedValue(new Error("上传失败"));
     renderPublish();
+    await screen.findByRole("heading", { name: "发布笔记" });
 
     fireEvent.change(screen.getByLabelText("选择图片"), {
       target: {

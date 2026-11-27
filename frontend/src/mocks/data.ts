@@ -6,66 +6,101 @@ import type {
   UserInfo,
 } from "@/api/types";
 
-const PALETTES: Array<[string, string]> = [
-  ["#fe2c55", "#5c0f22"],
-  ["#25f4ee", "#0b3d3b"],
-  ["#7b61ff", "#221b4d"],
-  ["#ff9f43", "#4d2a08"],
-  ["#ff4d8d", "#43122a"],
-  ["#4dd0e1", "#0d3137"],
-];
-
 const VIDEO_URIS = [
   "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
   "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
 ];
 
-const TITLES = [
-  "周末去山里走了走，空气好到不想回城",
-  "新手也能做的番茄牛腩，一锅到底",
-  "这套通勤穿搭我穿了整整一周",
-  "第一次拍 vlog，记录普通的一天",
-  "城市夜景随手拍，氛围感拉满",
-  "30 平小家的收纳改造",
-  "跑步一个月，身体发生的变化",
-  "周末咖啡馆探店清单",
-  "把阳台改成了小花园",
-  "最近在读的三本书",
-  "秋天第一件外套怎么选",
-  "一个人的晚餐也要好好吃",
+const NOTE_CARDS = [
+  {
+    cover: 6,
+    title: "周末去山里走了走，空气好到不想回城",
+    content: "路线不难走，来回大概三个小时。沿途有很多可以停下来休息的地方，记得带够水。",
+  },
+  {
+    cover: 4,
+    title: "老家的苹果熟了，摘了满满一篮",
+    content: "今年的果子比去年甜，早上带着露水摘下来，洗干净就能直接吃。",
+  },
+  {
+    cover: 8,
+    title: "30 平小家的收纳改造",
+    content: "先把不常用的东西收进柜子，常用的按使用频率放在伸手可及的位置。",
+  },
+  {
+    cover: 3,
+    title: "周末探店：这家轻食值得再来",
+    content: "工作日人少，适合带电脑坐一下午。沙拉和烤蔬菜都不错，咖啡偏酸。",
+  },
+  {
+    cover: 11,
+    title: "这套通勤穿搭我穿了整整一周",
+    content: "上衣选短款，下装高腰，颜色控制在三种以内，通勤和周末都能穿。",
+  },
+  {
+    cover: 5,
+    title: "周末带小狗去草地撒欢",
+    content: "太阳不晒的时候出门，跑累了就趴在草地上不肯走，回家倒头就睡。",
+  },
+  {
+    cover: 13,
+    title: "城市夜景随手拍，氛围感拉满",
+    content: "天黑之后找有反光的地面，画面会更有层次。手机专业模式把 ISO 调低一点。",
+  },
+  {
+    cover: 2,
+    title: "周末早午餐：松饼和水果",
+    content: "面糊提前一晚拌好，第二天煎到两面金黄，淋一点蜂蜜就很好吃。",
+  },
+  {
+    cover: 9,
+    title: "夏天的早餐这样吃",
+    content: "酸奶打底，铺上水果和坚果，五分钟就能端上桌，清爽又顶饱。",
+  },
+  {
+    cover: 10,
+    title: "第一次拍 vlog，记录普通的一天",
+    content: "第一次拍没有想象中难，先把想说的话写下来，再分段拍，剪辑会轻松很多。",
+  },
+  {
+    cover: 7,
+    title: "周末去看了一套带院子的房子",
+    content: "采光比想象中好，院子不大但够用。回来的路上一直在想怎么布置。",
+  },
+  {
+    cover: 12,
+    title: "秋天的第一件外套怎么选",
+    content: "优先选版型，其次看面料，最后再考虑颜色。试穿时记得搭平时常穿的鞋。",
+  },
+  {
+    cover: 14,
+    title: "把阳台改成了小花园",
+    content: "阳台朝南，光照够。选了几种好养的植物，浇水频率记在手机提醒里。",
+  },
+  {
+    cover: 15,
+    title: "一个人的晚间歌单",
+    content: "戴上耳机，把房间的灯调暗，循环几首听了很多年的老歌。",
+  },
+  {
+    cover: 1,
+    title: "一个人的晚餐也要好好吃",
+    content: "提前把菜备好，回家十分钟就能上桌。一个人吃饭也可以认真一点。",
+  },
 ];
 
-const CONTENTS = [
-  "路线不难走，来回大概三个小时。沿途有很多可以停下来休息的地方，记得带够水。",
-  "关键是小火慢炖，别频繁翻动。最后收汁的时候尝一下咸淡，按自己的口味调整。",
-  "上衣选短款，下装高腰，颜色控制在三种以内，通勤和周末都能穿。",
-  "第一次拍没有想象中难，先把想说的话写下来，再分段拍，剪辑会轻松很多。",
-  "天黑之后找有反光的地面，画面会更有层次。手机专业模式把 ISO 调低一点。",
-  "先把不常用的东西收进柜子，常用的按使用频率放在伸手可及的位置。",
-  "前两周最难受，第三周开始适应。重点是别追求速度，先把频率稳定下来。",
-  "这三家都在地铁站附近，工作日人少，适合带电脑坐一下午。",
-  "阳台朝南，光照够。选了几种好养的植物，浇水频率记在手机提醒里。",
-  "一本讲方法，一本讲案例，一本适合睡前慢慢看。读完再回来补详细笔记。",
-  "优先选版型，其次看面料，最后再考虑颜色。试穿时记得搭平时常穿的鞋。",
-  "一个人吃饭也可以认真一点，提前把菜备好，回家十分钟就能上桌。",
-];
-
-function svgCover(seed: number): string {
-  const [from, to] = PALETTES[seed % PALETTES.length];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="600" height="800" fill="url(#g)"/><circle cx="${120 + ((seed * 37) % 340)}" cy="${180 + ((seed * 53) % 380)}" r="${90 + ((seed * 17) % 120)}" fill="rgba(255,255,255,0.14)"/><circle cx="${460 - ((seed * 29) % 280)}" cy="${620 - ((seed * 41) % 320)}" r="${60 + ((seed * 23) % 90)}" fill="rgba(37,244,238,0.18)"/></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+function coverImage(cover: number): string {
+  return `/seed/cover-${cover}.jpg`;
 }
 
-function svgAvatar(seed: number): string {
-  const [from, to] = PALETTES[seed % PALETTES.length];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="200" height="200" rx="100" fill="url(#a)"/><circle cx="${70 + (seed % 3) * 30}" cy="80" r="46" fill="rgba(255,255,255,0.22)"/></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+function avatar(seed: number): string {
+  return `/seed/avatar-${(seed % 5) + 1}.jpg`;
 }
 
 const ME: UserInfo = {
   id: 1,
-  nickName: "小哈用户",
-  avatar: svgAvatar(1),
+  nickName: "小红薯",
+  avatar: avatar(1),
   introduction: "这是演示账号，用来体验发布和点赞。",
 };
 
@@ -73,25 +108,25 @@ const CREATORS: UserInfo[] = [
   {
     id: 2,
     nickName: "山野小鹿",
-    avatar: svgAvatar(2),
+    avatar: avatar(2),
     introduction: "周末都在外面走走。",
   },
   {
     id: 3,
     nickName: "阿柚的厨房",
-    avatar: svgAvatar(3),
+    avatar: avatar(3),
     introduction: "简单、好吃、不费时间。",
   },
   {
     id: 4,
     nickName: "一只桃子",
-    avatar: svgAvatar(4),
+    avatar: avatar(4),
     introduction: "穿搭和日常。",
   },
   {
     id: 5,
     nickName: "慢半拍",
-    avatar: svgAvatar(5),
+    avatar: avatar(5),
     introduction: "记录普通的一天。",
   },
 ];
@@ -102,24 +137,24 @@ type MockNote = NoteFeedItem & {
 };
 
 function buildNotes(): MockNote[] {
-  return Array.from({ length: 24 }, (_, index) => {
+  return NOTE_CARDS.map((card, index) => {
     const creator = index % 7 === 6 ? ME : CREATORS[index % CREATORS.length];
     const type = index % 4 === 3 ? 1 : 0;
-    const cover = svgCover(index + 3);
+    const coverUrl = coverImage(card.cover);
     const imgUris =
       type === 0
-        ? [cover, svgCover(index + 11), svgCover(index + 19)]
+        ? [
+            coverUrl,
+            coverImage(NOTE_CARDS[(index + 5) % NOTE_CARDS.length].cover),
+            coverImage(NOTE_CARDS[(index + 10) % NOTE_CARDS.length].cover),
+          ]
         : [];
-    const title =
-      index < TITLES.length
-        ? TITLES[index]
-        : `${TITLES[index % TITLES.length]}（${Math.floor(index / TITLES.length) + 1}）`;
 
     return {
       id: 1001 + index,
       type,
-      title,
-      cover,
+      title: card.title,
+      cover: coverUrl,
       videoUri: type === 1 ? VIDEO_URIS[index % VIDEO_URIS.length] : undefined,
       videoDuration: type === 1 ? 18 + index : undefined,
       creator: {
@@ -130,7 +165,7 @@ function buildNotes(): MockNote[] {
       likeCount: 120 + index * 37,
       liked: false,
       createTime: new Date(Date.now() - index * 3_600_000).toISOString(),
-      content: CONTENTS[index % CONTENTS.length],
+      content: card.content,
       imgUris,
     };
   });
@@ -268,7 +303,7 @@ export function isFollowing(userId: number): boolean {
 export function publishNote(payload: PublishNoteRequest): number {
   const id = Math.max(...notes.map((note) => note.id), 1000) + 1;
   const cover =
-    payload.imgUris?.[0] ?? svgCover(Number(String(id).slice(-3)));
+    payload.imgUris?.[0] ?? coverImage((id % NOTE_CARDS.length) + 1);
   const note: MockNote = {
     id,
     type: payload.type,

@@ -46,15 +46,24 @@ describe("ProfilePage", () => {
   test("shows the current user and their notes", async () => {
     renderProfile();
 
-    expect(await screen.findByRole("heading", { name: "小哈用户" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "小红薯" })).toBeInTheDocument();
     expect(
       (await screen.findAllByRole("article")).length,
     ).toBeGreaterThan(0);
   });
 
+  test("shows profile statistics", async () => {
+    renderProfile();
+    await screen.findByRole("heading", { name: "小红薯" });
+
+    expect(await screen.findByTestId("profile-stats")).toHaveAccessibleName(
+      "2 个笔记，0 个关注，3 个粉丝",
+    );
+  });
+
   test("shows an empty following list", async () => {
     renderProfile();
-    await screen.findByRole("heading", { name: "小哈用户" });
+    await screen.findByRole("heading", { name: "小红薯" });
 
     fireEvent.click(screen.getByRole("tab", { name: "关注" }));
 
@@ -63,7 +72,7 @@ describe("ProfilePage", () => {
 
   test("shows the fans list", async () => {
     renderProfile();
-    await screen.findByRole("heading", { name: "小哈用户" });
+    await screen.findByRole("heading", { name: "小红薯" });
 
     fireEvent.click(screen.getByRole("tab", { name: "粉丝" }));
 
@@ -72,7 +81,7 @@ describe("ProfilePage", () => {
 
   test("logs out and returns to the login page", async () => {
     renderProfile();
-    await screen.findByRole("heading", { name: "小哈用户" });
+    await screen.findByRole("heading", { name: "小红薯" });
 
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 

@@ -1,0 +1,84 @@
+.wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: var(--space-5);
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: min(500px, 100%);
+  height: 40px;
+  padding: 0 var(--space-1) 0 var(--space-4);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.form:focus-within {
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 3px rgba(255, 36, 66, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+.input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  place-content: center;
+  background: var(--color-border-strong);
+  border: none;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.button {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+}
+
+.button:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+@media (min-width: 768px) {
+  .input {
+    text-align: left;
+  }
+}

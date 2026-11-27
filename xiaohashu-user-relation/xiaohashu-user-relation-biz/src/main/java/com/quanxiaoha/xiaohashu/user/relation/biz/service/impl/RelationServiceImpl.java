@@ -595,6 +595,57 @@ public class RelationServiceImpl implements RelationService {
     }
 
     /**
+     * 当前登录用户是否关注了目标用户
+     */
+    @Override
+    public boolean isFollowing(Long targetUserId) {
+        Long userId = LoginUserContextHolder.getUserId();
+
+        if (Objects.isNull(userId) || Objects.isNull(targetUserId)) {
+            return false;
+        }
+
+        String followingRedisKey = RedisKeyConstants.buildUserFollowingKey(userId);
+        Double score = redisTemplate.opsForZSet().score(followingRedisKey, targetUserId);
+
+        if (Objects.nonNull(score)) {
+            return true;
+        }
+
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(followingRedisKey))) {
+            return false;
+        }
+
+        return followingDOMapper.selectByUserId(userId).stream()
+                .anyMatch(following -> Objects.equals(targetUserId, following.getFollowingUserId()));
+    }
+
+    /**
+     * 当前登录用户关注的作者 ID 列表
+     */
+    @Override
+    public List<Long> findFollowingUserIds() {
+        Long userId = LoginUserContextHolder.getUserId();
+
+        if (Objects.isNull(userId)) {
+            return List.of();
+        }
+
+        String followingRedisKey = RedisKeyConstants.buildUserFollowingKey(userId);
+        Set<Object> followingUserIds = redisTemplate.opsForZSet().reverseRange(followingRedisKey, 0, 999);
+
+        if (CollUtil.isNotEmpty(followingUserIds)) {
+            return followingUserIds.stream()
+                    .map(object -> Long.valueOf(object.toString()))
+                    .toList();
+        }
+
+        return followingDOMapper.selectAllByUserId(userId).stream()
+                .map(FollowingDO::getFollowingUserId)
+                .toList();
+    }
+
+    /**
      * 构建 Lua 脚本参数
      *
      * @param followingDOS

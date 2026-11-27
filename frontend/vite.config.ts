@@ -10,7 +10,8 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: 5180,
+    strictPort: true,
     proxy: {
       "/api": {
         target: "http://localhost:8000",
@@ -27,5 +28,24 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/test/setup.ts",
     css: true,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/test/**",
+        "src/mocks/**",
+        "src/routes/pages.ts",
+        "src/main.tsx",
+        "src/api/types.ts",
+      ],
+      thresholds: {
+        statements: 85,
+        branches: 80,
+        functions: 75,
+        lines: 85,
+      },
+    },
   },
 });

@@ -1,3 +1,17 @@
+.pullArea {
+  min-height: 100%;
+  overscroll-behavior-y: contain;
+}
+
+.pullIndicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
 .sentinel {
   height: 1px;
 }

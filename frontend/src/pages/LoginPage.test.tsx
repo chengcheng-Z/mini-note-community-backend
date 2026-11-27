@@ -40,10 +40,11 @@ describe("login page", () => {
     vi.restoreAllMocks();
   });
 
-  test("rejects an invalid phone number without calling the api", () => {
+  test("rejects an invalid phone number without calling the api", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     renderLogin();
+    await screen.findByRole("heading", { name: "登录" });
 
     fireEvent.change(screen.getByLabelText("手机号"), {
       target: { value: "123" },
@@ -60,6 +61,7 @@ describe("login page", () => {
       .mockResolvedValue(jsonResponse({ success: true, data: null }));
     vi.stubGlobal("fetch", fetchMock);
     renderLogin();
+    await screen.findByRole("heading", { name: "登录" });
 
     fireEvent.change(screen.getByLabelText("手机号"), {
       target: { value: "13800138000" },
@@ -81,6 +83,7 @@ describe("login page", () => {
       vi.fn().mockResolvedValue(jsonResponse({ success: true, data: "token" })),
     );
     renderLogin("/login?redirect=%2Fprofile");
+    await screen.findByRole("heading", { name: "登录" });
 
     fireEvent.change(screen.getByLabelText("手机号"), {
       target: { value: "13800138000" },
@@ -108,6 +111,7 @@ describe("login page", () => {
       ),
     );
     renderLogin();
+    await screen.findByRole("heading", { name: "登录" });
 
     fireEvent.change(screen.getByLabelText("手机号"), {
       target: { value: "13800138000" },

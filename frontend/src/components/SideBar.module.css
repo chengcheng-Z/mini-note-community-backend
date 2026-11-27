@@ -2,9 +2,9 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 208px;
+  width: var(--sidebar-width);
   height: 100dvh;
-  padding: var(--space-4) var(--space-2);
+  padding: var(--space-3) var(--space-3);
   background: var(--color-surface);
   border-right: 1px solid var(--color-border);
   position: sticky;
@@ -14,45 +14,149 @@
 .brand {
   display: flex;
   align-items: center;
-  height: var(--header-height);
-  margin-bottom: var(--space-2);
+  gap: var(--space-2);
+  height: 60px;
+  margin-bottom: var(--space-4);
   padding: 0 var(--space-2);
   color: var(--color-primary);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: 0.5px;
   text-decoration: none;
 }
 
+.brand::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  background: var(--gradient-brand);
+  border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(255, 36, 66, 0.32);
+}
+
 .group {
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .spacer {
   flex: 1;
 }
 
+.divider {
+  height: 1px;
+  margin: var(--space-3) var(--space-2);
+  background: var(--color-border);
+}
+
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-2);
-  border-radius: 12px;
+  height: 50px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: 16px;
   text-decoration: none;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.item svg {
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .item:hover {
   background: var(--color-surface-2);
 }
 
+.item:hover svg {
+  transform: scale(1.1) rotate(-3deg);
+}
+
 .active {
-  background: var(--color-primary-weak);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 36, 66, 0.14),
+    rgba(255, 36, 66, 0.02)
+  );
   color: var(--color-primary);
   font-weight: 600;
+}
+
+.active::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand);
+  box-shadow: 0 0 10px rgba(255, 36, 66, 0.55);
+}
+
+.badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.5;
+}
+
+.loginButton {
+  position: relative;
+  display: grid;
+  height: 48px;
+  margin: var(--space-3) var(--space-2) 0;
+  place-content: center;
+  overflow: hidden;
+  background: var(--gradient-brand);
+  border-radius: var(--radius-pill);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(255, 36, 66, 0.28);
+  transition:
+    box-shadow var(--duration) var(--ease-out),
+    transform var(--duration) var(--ease-out);
+}
+
+.loginButton::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.5),
+    transparent
+  );
+  transform: skewX(-18deg);
+  transition: left 0.5s var(--ease-out);
+}
+
+.loginButton:hover {
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(255, 36, 66, 0.36);
+  transform: translateY(-1px);
+}
+
+.loginButton:hover::after {
+  left: 120%;
 }
 
 @media (max-width: 767px) {

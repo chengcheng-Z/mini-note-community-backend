@@ -230,12 +230,14 @@ type NoteDetail = {
 - 内容：CSS 多列瀑布流（`columns: 2`，桌面 5 列），卡片 `break-inside: avoid`。
 - 每张卡片：封面（固定宽高比，懒加载）、视频时长角标、标题（最多 2 行）、作者、点赞按钮。
 - 加载：首屏 10 个骨架卡片；触底用 `IntersectionObserver` 加载下一页；无更多显示文案。
+- 刷新：移动端在页面顶部下拉超过 70px 触发 `feed.refetch()`，显示“刷新中”。
+- 回顶：滚动超过 600px 显示按钮，点击平滑回到顶部，尊重 `prefers-reduced-motion`。
 - 视频卡片：`IntersectionObserver` 可见时静音自动播放，不可见暂停；`prefers-reduced-motion` 时关闭自动播放。
 
 ### 详情 `/note/:id`
 
 - 顶部返回、作者信息、关注按钮。
-- 图文：横向轮播，支持左右按钮与圆点。
+- 图文：横向轮播，支持左右按钮与圆点；点击图片打开全屏预览，支持左右切换、方向键、ESC 和遮罩关闭。
 - 视频：`VideoPlayer`，mp4 原生播放，m3u8 用 hls.js；加载失败显示“视频加载失败”。
 - 正文：保留换行，纯文本渲染，不使用 `dangerouslySetInnerHTML`。
 - 底部：点赞按钮 + 数量、分享（复制当前 URL）。
@@ -260,7 +262,14 @@ type NoteDetail = {
 - `Skeleton`：骨架屏。
 - `EmptyState`：插图 + 文案 + 可选操作。
 - `ErrorState`：错误文案 + 重试按钮。
-- 全局 Toast：轻提示，3 秒自动消失。
+- 全局 Toast：`useToast` 统一提示，3 秒自动消失，最多同时 3 条，`aria-live="polite"`。
+
+## 路由与错误兜底
+
+- 页面通过 `React.lazy` 按路由拆包，`Suspense` 统一显示“加载中...”。
+- 侧边栏 hover/focus 预取目标页面 chunk；卡片 hover 预取详情页。
+- `ErrorBoundary` 捕获渲染异常，提供“重试”和“返回首页”；路由变化时自动重置错误状态。
+- 构建产物按页面拆分，主包只保留框架与公共组件。
 
 ## 样式方案
 
@@ -297,8 +306,11 @@ type NoteDetail = {
   - `useLike` / `useFollow`：乐观更新与失败回滚。
   - `NoteCard`：图文/视频分支、时长格式化、点赞数格式化（1.2w）。
   - `WaterfallGrid`：空态、骨架、加载更多。
-- 组件测试：登录表单校验、验证码倒计时、发布表单校验。
+- 组件测试：登录表单校验、验证码倒计时、发布表单校验、Toast、图片预览、下拉刷新、回到顶部。
 - 集成测试：MSW 模拟登录 → feed → 详情 → 点赞。
+- 无障碍：`axe-core` 检查登录页，禁用 jsdom 不支持的对比度规则。
+- 覆盖率：`npm run test:coverage`，门槛 statements/lines 85%、branches 80%、functions 75%。
+- 长列表：卡片使用 `content-visibility: auto` + `contain-intrinsic-size`，减少离屏渲染。
 - E2E（P1）：后端可用后，Playwright 跑主链路。
 
 ## 安全考量
@@ -335,6 +347,65 @@ type NoteDetail = {
 
 ## 影响分析与回滚
 
-- 只新增 `frontend/` 目录，不改后端代码。
-- 无数据库变更、无接口破坏性变更。
-- 回滚：删除 `frontend/` 或回滚对应提交；通过 `VITE_API_BASE`、`VITE_USE_MOCK` 可快速切换环境。
+- v1 只新增 `frontend/`；v2 经批准后修改后端网关与接口，详见下方 v2 设计。
+- v2 数据库变更仅为索引与演示数据，不改变已有字段语义。
+- 回滚：前端保留 `VITE_USE_MOCK` 开关；后端按接口提交回滚；数据库索引可保留。
+
+## v2 设计：视觉 + 真实后端 + 生产
+
+### 视觉设计系统
+
+- 参考小红书：浅色背景 `#F5F5F5`，白色卡片，主色 `#FF2442`，圆角 12/16px，阴影 `0 6px 18px rgba(0,0,0,.06)`。
+- 字号层级：标题 20/18/15，正文 14，辅助 12；行高 1.5～1.8；中文字体系统栈。
+- 间距统一 4/8/12/16/24/32；桌面内容最大宽度 1080px；移动端底部导航预留安全区 `env(safe-area-inset-bottom)`。
+- 首页：顶部搜索框（占位）、桌面左侧导航（logo + 发现/视频/笔记/直播 + 发布/我的）、移动端底部导航（图标 + 文字）。
+- 卡片：封面 3:4、标题最多 2 行、作者头像昵称、点赞数；hover 轻微上浮；骨架屏与空态统一。
+- 详情：作者卡、正文、底部操作栏（点赞/收藏占位/评论占位/分享）；图片全屏预览；视频独立播放。
+- 发布：拖拽/点击上传、缩略图、进度、失败重试；表单校验即时提示。
+- 我的：渐变头部、头像、昵称、简介、笔记/关注/粉丝统计与 Tab。
+- 动效：150～200ms 过渡；`prefers-reduced-motion` 时关闭。
+
+### 后端接口增量（已批准）
+
+| 接口 | 请求 | 返回 | 实现要点 |
+|---|---|---|---|
+| `/note/feed` | `{pageNo,pageSize,tab,noteType?}` | `PageResponse<FeedItem>` | 分页查 `t_note`；批量补作者、`t_note_count`、`t_note_like`；关注流通过 relation 内部接口取作者 ID |
+| `/note/like` | `{noteId}` | `Response<null>` | `t_note_like` 状态 upsert + `t_note_count.like_total` 同事务 |
+| `/note/unlike` | `{noteId}` | `Response<null>` | 同上，计数不低于 0 |
+| `/note/liked/status` | `{noteIds}` | `Map<noteId,boolean>` | 批量查当前用户点赞状态 |
+| `/user/me` | 无 | `UserInfo` | 从 `LoginUserContextHolder` 取 userId 查询用户 |
+| `/relation/status` | `{userId}` | `{following}` | 当前用户是否关注目标用户 |
+| `/note/publish` | 现有 | `Response<Long>` | 返回新笔记 ID，前端跳详情 |
+| `/note/detail` | 现有 | 增加 `likeCount/liked` | `following` 由前端调用 `/relation/status` |
+
+### 后端改动清单
+
+- 网关：note/user/relation 去掉 `StripPrefix=1`；新增 `/file/**` → OSS（保留 StripPrefix=1）；放行公开接口 `/note/feed`、`/note/detail`、`/user/findById`、`/user/findByIds`。
+- 笔记服务：新增 feed/点赞 Controller、Service、VO、Mapper；`t_note_like(note_id)` 索引；发布返回 ID；详情补计数与点赞状态。
+- 用户服务：新增 `/user/me`。
+- 关系服务：新增 `/relation/status` 和内部关注作者 ID 查询。
+- 数据：新增迁移脚本补索引；提供演示数据 SQL（用户、笔记、计数）。
+- 安全：点赞/关注/发布必须登录；feed/detail 游客可读；上传走登录校验。
+
+### 生产部署
+
+```text
+浏览器 → nginx:80
+          ├── /            → /usr/share/nginx/html (SPA fallback)
+          └── /api/*       → gateway:8000/*
+docker compose: frontend → gateway → 各业务服务 / MySQL / Redis / Cassandra / RocketMQ / OSS
+```
+
+- `frontend/Dockerfile`：Node 20 构建 → nginx:alpine 运行。
+- `frontend/nginx.conf`：gzip、静态资源长缓存、`/api` 同源代理、`try_files` 回退、基础安全响应头。
+- `docker-compose.app.yml` 增加 `frontend` 服务与健康检查；CI 增加前端镜像构建。
+- 生产环境只使用 `VITE_API_BASE=/api`，关闭 mock。
+
+### v2 风险
+
+| 风险 | 缓解 |
+|---|---|
+| 关注流跨服务查询作者 ID | 增加内部接口，限制返回数量并缓存 |
+| 点赞并发导致计数不一致 | 事务 + 唯一键 + 计数下限保护；后续可换 MQ 异步计数 |
+| 视频封面缺失 | 先用视频首帧，后续接 OSS 截帧 |
+| 后端环境启动失败 | 保留 mock 开关；先完成视觉，联调集中排障 |

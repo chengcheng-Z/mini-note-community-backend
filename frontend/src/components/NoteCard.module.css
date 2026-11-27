@@ -1,19 +1,22 @@
 .card {
   display: block;
-  margin: 0 0 var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  margin: 0 0 var(--space-5);
   break-inside: avoid;
-  overflow: hidden;
-  transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
+  animation: card-in 0.45s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
 }
 
-.card:hover {
-  border-color: rgba(254, 44, 85, 0.5);
-  transform: translateY(-2px);
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .link {
@@ -24,51 +27,89 @@
 
 .coverWrap {
   position: relative;
+  overflow: hidden;
   background: var(--color-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.coverWrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.32));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration) var(--ease-out);
+}
+
+.card:hover .coverWrap::after {
+  opacity: 1;
 }
 
 .media {
   display: block;
   width: 100%;
+  height: auto;
+  transition:
+    transform 0.55s var(--ease-out),
+    opacity var(--duration) var(--ease-out);
+}
+
+video.media {
   aspect-ratio: 3 / 4;
   object-fit: cover;
 }
 
+.card:hover .media {
+  transform: scale(1.04);
+}
+
+.card:focus-within .coverWrap {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .duration {
   position: absolute;
+  z-index: 1;
   right: var(--space-2);
   bottom: var(--space-2);
-  padding: 2px var(--space-2);
-  background: rgba(0, 0, 0, 0.62);
-  border-radius: 6px;
+  padding: 1px var(--space-2);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
   color: #ffffff;
   font-size: 11px;
   line-height: 1.6;
 }
 
 .body {
-  padding: var(--space-3);
+  padding: var(--space-2) 2px 0;
 }
 
 .title {
   display: -webkit-box;
+  transition: color var(--duration-fast) var(--ease-out);
   margin: 0;
   overflow: hidden;
   color: var(--color-text);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.card:hover .title {
+  color: var(--color-primary);
 }
 
 .meta {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   margin-top: var(--space-2);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .avatar {
@@ -89,5 +130,5 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
 }

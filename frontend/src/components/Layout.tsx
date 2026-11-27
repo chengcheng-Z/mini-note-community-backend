@@ -8,7 +8,7 @@ export default function Layout() {
     <div className={styles.shell}>
       <header className={styles.header}>
         <Link to="/" className={styles.brand}>
-          小哈书
+          小红薯
         </Link>
       </header>
       <div className={styles.body}>

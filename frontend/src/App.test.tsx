@@ -25,15 +25,27 @@ function renderApp(path: string) {
 }
 
 describe("App routes", () => {
-  test("renders the home page at /", () => {
+  test("renders the home page at /", async () => {
     renderApp("/");
 
-    expect(screen.getByRole("heading", { name: "首页" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "首页" }),
+    ).toBeInTheDocument();
   });
 
-  test("renders the login page at /login", () => {
+  test("renders the login page at /login", async () => {
     renderApp("/login");
 
-    expect(screen.getByRole("heading", { name: "登录" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "登录" }),
+    ).toBeInTheDocument();
+  });
+
+  test("renders the not found page for unknown routes", async () => {
+    renderApp("/does-not-exist");
+
+    expect(
+      await screen.findByRole("heading", { name: "页面不存在" }),
+    ).toBeInTheDocument();
   });
 });

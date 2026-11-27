@@ -239,7 +239,8 @@ CREATE TABLE `t_note_like` (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '点赞状态(0：取消点赞 1：点赞)',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE KEY `uk_user_id_note_id` (`user_id`,`note_id`)
+  UNIQUE KEY `uk_user_id_note_id` (`user_id`,`note_id`),
+  KEY `idx_note_id` (`note_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='笔记点赞表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 

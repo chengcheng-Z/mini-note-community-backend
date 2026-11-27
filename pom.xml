@@ -114,6 +114,12 @@
         <artifactId>xiaohashu-user-api</artifactId>
         <version>${revision}</version>
       </dependency>
+
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-count-api</artifactId>
+        <version>${revision}</version>
+      </dependency>
       <!-- 阿里云 OSS -->
       <dependency>
         <groupId>com.aliyun.oss</groupId>

@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 
 /**
  * @author: 犬小哈
@@ -51,6 +53,20 @@ public class RelationController {
     @ApiOperationLog(description = "查询用户粉丝列表")
     public PageResponse<FindFansUserRspVO> findFansList(@Validated @RequestBody FindFansListReqVO findFansListReqVO) {
         return relationService.findFansList(findFansListReqVO);
+    }
+
+    @PostMapping("/status")
+    @ApiOperationLog(description = "查询是否关注某用户")
+    public Response<FindFollowingStatusRspVO> findFollowingStatus(@Validated @RequestBody FindFollowingStatusReqVO findFollowingStatusReqVO) {
+        return Response.success(FindFollowingStatusRspVO.builder()
+                .following(relationService.isFollowing(findFollowingStatusReqVO.getUserId()))
+                .build());
+    }
+
+    @PostMapping("/following/ids")
+    @ApiOperationLog(description = "查询当前用户关注的作者 ID 列表")
+    public Response<List<Long>> findFollowingUserIds() {
+        return Response.success(relationService.findFollowingUserIds());
     }
 
 }

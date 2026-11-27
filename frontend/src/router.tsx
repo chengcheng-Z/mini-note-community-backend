@@ -1,12 +1,14 @@
 import { Route, Routes } from "react-router-dom";
 import RequireAuth from "@/auth/RequireAuth";
 import Layout from "@/components/Layout";
-import HomePage from "@/pages/HomePage";
-import LoginPage from "@/pages/LoginPage";
-import NoteDetailPage from "@/pages/NoteDetailPage";
-import NotFoundPage from "@/pages/NotFoundPage";
-import ProfilePage from "@/pages/ProfilePage";
-import PublishPage from "@/pages/PublishPage";
+import {
+  HomePage,
+  LoginPage,
+  NoteDetailPage,
+  NotFoundPage,
+  ProfilePage,
+  PublishPage,
+} from "@/routes/pages";
 
 export default function AppRoutes() {
   return (

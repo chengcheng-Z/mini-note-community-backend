@@ -68,6 +68,11 @@ jobs:
             docker push "${image}"
           done
 
+          frontend_image="${PREFIX}/frontend:${TAG}"
+          echo "==> ${frontend_image}"
+          docker build -t "${frontend_image}" ./frontend
+          docker push "${frontend_image}"
+
       - name: Summary
         run: |
           echo "### Images pushed" >> "$GITHUB_STEP_SUMMARY"

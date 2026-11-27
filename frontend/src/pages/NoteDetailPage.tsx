@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { fetchNoteDetail } from "@/api/notes";
+import { fetchFollowStatus } from "@/api/relations";
 import FollowButton from "@/components/FollowButton";
 import ImageCarousel from "@/components/ImageCarousel";
 import LikeButton from "@/components/LikeButton";
 import VideoPlayer from "@/components/VideoPlayer";
 import { ErrorState } from "@/components/states";
+import { useToast } from "@/components/toast/ToastContext";
 import { useFollow } from "@/hooks/useFollow";
 import { useLike } from "@/hooks/useLike";
+import { useAuth } from "@/auth/useAuth";
 import styles from "./NoteDetailPage.module.css";
 
 function formatDate(value?: string): string {
@@ -26,11 +29,69 @@ function formatDate(value?: string): string {
   return date.toLocaleDateString("zh-CN");
 }
 
+function BookmarkIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 4h12v16l-6-4-6 4V4Z" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-5.5A8 8 0 1 1 21 12Z" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="m8.2 10.8 7.6-4.3M8.2 13.2l7.6 4.3" />
+    </svg>
+  );
+}
+
 export default function NoteDetailPage() {
   const { id } = useParams<{ id: string }>();
   const noteId = Number(id);
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
+  const { showToast } = useToast();
+  const { isLoggedIn } = useAuth();
 
   const query = useQuery({
     queryKey: ["note", noteId],
@@ -39,20 +100,38 @@ export default function NoteDetailPage() {
   });
 
   const note = query.data;
+  const followStatusQuery = useQuery({
+    queryKey: ["relation", note?.creatorId],
+    queryFn: () => fetchFollowStatus(note!.creatorId),
+    enabled: Boolean(
+      note && isLoggedIn && typeof note.following !== "boolean",
+    ),
+  });
+  const following =
+    typeof note?.following === "boolean"
+      ? note.following
+      : (followStatusQuery.data?.following ?? false);
   const like = useLike(noteId, note?.liked ?? false);
-  const follow = useFollow(
-    note?.creatorId ?? 0,
-    noteId,
-    note?.following ?? false,
-  );
+  const follow = useFollow(note?.creatorId ?? 0, noteId, following);
+
+  useEffect(() => {
+    if (like.error) {
+      showToast(like.error, "error");
+    }
+  }, [like.error, showToast]);
+
+  useEffect(() => {
+    if (follow.error) {
+      showToast(follow.error, "error");
+    }
+  }, [follow.error, showToast]);
 
   async function handleShare() {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      showToast("链接已复制", "success");
     } catch {
-      setCopied(false);
+      showToast("复制失败，请手动复制", "error");
     }
   }
 
@@ -63,6 +142,10 @@ export default function NoteDetailPage() {
     }
 
     navigate("/");
+  }
+
+  function handlePlaceholder(name: string) {
+    showToast(`${name}功能开发中`);
   }
 
   const errorMessage =
@@ -108,7 +191,7 @@ export default function NoteDetailPage() {
       )}
 
       {note && (
-        <article className={styles.article}>
+        <article className={styles.layout}>
           <div className={styles.media}>
             {note.type === 1 && note.videoUri ? (
               <VideoPlayer src={note.videoUri} title={note.title} />
@@ -117,55 +200,75 @@ export default function NoteDetailPage() {
             )}
           </div>
 
-          <div className={styles.authorRow}>
-            <div className={styles.author}>
-              <img
-                className={styles.avatar}
-                src={note.avatar}
-                alt=""
-                loading="lazy"
+          <div className={styles.panel}>
+            <div className={styles.authorRow}>
+              <div className={styles.author}>
+                <img
+                  className={styles.avatar}
+                  src={note.avatar}
+                  alt=""
+                  loading="lazy"
+                />
+                <div className={styles.authorInfo}>
+                  <span className={styles.authorName}>{note.creatorName}</span>
+                  <span className={styles.authorHint}>分享生活灵感</span>
+                </div>
+              </div>
+              <FollowButton
+                following={following}
+                pending={follow.isPending}
+                onToggle={follow.toggle}
               />
-              <span>{note.creatorName}</span>
             </div>
-            <FollowButton
-              following={note.following}
-              pending={follow.isPending}
-              onToggle={follow.toggle}
-            />
+
+            <div className={styles.contentBlock}>
+              <h1 className={styles.title}>{note.title}</h1>
+              <p className={styles.content}>{note.content}</p>
+              {note.topicName && (
+                <span className={styles.topic}>#{note.topicName}</span>
+              )}
+            </div>
+
+            <p className={styles.meta}>发布于 {formatDate(note.updateTime)}</p>
+
+            <div className={styles.actions}>
+              <div className={styles.likeSlot}>
+                <LikeButton
+                  liked={note.liked}
+                  count={note.likeCount}
+                  pending={like.isPending}
+                  onToggle={like.toggle}
+                />
+              </div>
+              <button
+                type="button"
+                className={styles.actionButton}
+                aria-label="收藏"
+                onClick={() => handlePlaceholder("收藏")}
+              >
+                <BookmarkIcon />
+                <span>收藏</span>
+              </button>
+              <button
+                type="button"
+                className={styles.actionButton}
+                aria-label="评论"
+                onClick={() => handlePlaceholder("评论")}
+              >
+                <CommentIcon />
+                <span>评论</span>
+              </button>
+              <button
+                type="button"
+                className={styles.actionButton}
+                aria-label="分享笔记"
+                onClick={handleShare}
+              >
+                <ShareIcon />
+                <span>分享</span>
+              </button>
+            </div>
           </div>
-
-          <h1 className={styles.title}>{note.title}</h1>
-          <p className={styles.content}>{note.content}</p>
-
-          <div className={styles.actions}>
-            <LikeButton
-              liked={note.liked}
-              count={note.likeCount}
-              pending={like.isPending}
-              onToggle={like.toggle}
-            />
-            <button
-              type="button"
-              className={styles.shareButton}
-              onClick={handleShare}
-            >
-              分享链接
-            </button>
-          </div>
-
-          {like.error && (
-            <p className={styles.error} role="alert">
-              {like.error}
-            </p>
-          )}
-          {follow.error && (
-            <p className={styles.error} role="alert">
-              {follow.error}
-            </p>
-          )}
-          {copied && <p className={styles.notice}>链接已复制</p>}
-
-          <p className={styles.meta}>发布于 {formatDate(note.updateTime)}</p>
         </article>
       )}
     </div>

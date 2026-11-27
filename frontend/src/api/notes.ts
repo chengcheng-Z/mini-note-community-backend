@@ -31,6 +31,8 @@ export function fetchLikedStatus(
   return post<Record<string, boolean>>("/note/liked/status", { noteIds });
 }
 
-export function publishNote(payload: PublishNoteRequest): Promise<null> {
-  return post<null>("/note/publish", payload);
+export function publishNote(
+  payload: PublishNoteRequest,
+): Promise<number | null> {
+  return post<number | null>("/note/publish", payload);
 }

@@ -56,8 +56,34 @@ for svc in "${TARGETS[@]}"; do
   fi
 done
 
+echo "==> 准备日志目录"
+mkdir -p logs/{distributed-id-generator,auth,user,kv,oss,note,user-relation,count,gateway}
+chmod -R 777 logs 2>/dev/null || true
+
 echo "==> 启动中间件"
-docker compose -f docker-compose.infra.yml up -d
+docker compose -f docker-compose.infra.yml up -d \
+  mysql redis nacos cassandra rocketmq-namesrv rocketmq-broker minio
+
+echo "==> 等待 Nacos 和 Cassandra 就绪"
+READY=0
+for _ in $(seq 1 60); do
+  if curl -fsS "http://127.0.0.1:8848/nacos/v1/console/health/readiness" >/dev/null 2>&1 \
+    && docker compose -f docker-compose.infra.yml exec -T cassandra cqlsh -e 'describe keyspaces' >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  sleep 2
+done
+if [ "$READY" -ne 1 ]; then
+  echo "Nacos 或 Cassandra 未就绪"
+  exit 1
+fi
+
+echo "==> 确保 Nacos 命名空间存在"
+curl -fsS -X POST "http://127.0.0.1:8848/nacos/v1/console/namespaces" \
+  --data-urlencode "customNamespaceId=xiaohashu" \
+  --data-urlencode "namespaceName=xiaohashu" \
+  --data-urlencode "namespaceDesc=xiaohashu" >/dev/null 2>&1 || true
 
 echo "==> 数据库迁移"
 ./deploy/migrate.sh
@@ -69,7 +95,17 @@ else
   echo "==> 本地镜像模式，跳过 pull"
 fi
 
-$COMPOSE_APP up -d --remove-orphans "${TARGETS[@]}"
+for svc in "${TARGETS[@]}"; do
+  echo "==> 启动 ${svc}"
+  $COMPOSE_APP up -d --no-build "$svc"
+
+  for _ in $(seq 1 40); do
+    if curl -fsS "http://127.0.0.1:8848/nacos/v1/ns/instance/list?serviceName=xiaohashu-${svc}&namespaceId=xiaohashu" 2>/dev/null | grep -q '"hosts":\[{'; then
+      break
+    fi
+    sleep 5
+  done
+done
 
 GATEWAY_PORT="${GATEWAY_PORT:-8000}"
 HEALTHY=0
@@ -106,7 +142,7 @@ if [ "$HEALTHY" -ne 1 ]; then
     prev="${PREV_TAGS[$svc]:-}"
     if [ -n "$prev" ]; then
       echo "==> 回滚 ${svc} 到 ${prev}"
-      TAG="$prev" $COMPOSE_APP up -d --no-deps --force-recreate "$svc"
+      TAG="$prev" $COMPOSE_APP up -d --no-build --no-deps --force-recreate "$svc"
     else
       echo "==> ${svc} 没有上一版可回滚"
     fi

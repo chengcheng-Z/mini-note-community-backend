@@ -8,8 +8,6 @@ spring:
           uri: lb://xiaohashu-note
           predicates:
                 - Path=/note/**
-          filters:
-                - StripPrefix=1
         - id: auth
           uri: lb://xiaohashu-auth
           predicates:
@@ -20,15 +18,16 @@ spring:
           uri: lb://xiaohashu-user
           predicates:
             - Path=/user/**
-          filters:
-            - StripPrefix=1
 
         - id: user-relation
           uri: lb://xiaohashu-user-relation
           predicates:
             - Path=/relation/**
-          filters:
-            - StripPrefix=1
+
+        - id: oss
+          uri: lb://xiaohashu-oss
+          predicates:
+            - Path=/file/**
 
 
 

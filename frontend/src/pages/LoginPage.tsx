@@ -85,8 +85,26 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
+    <main className={styles.page}>
+      <section className={styles.brandPanel}>
+        <div className={styles.brand}>
+          <span className={styles.logo} aria-hidden="true" />
+          小红薯
+        </div>
+        <h2 className={styles.slogan}>发现美好生活</h2>
+        <p className={styles.brandText}>
+          记录灵感、分享日常，在这里遇见同好。
+        </p>
+        <ul className={styles.features}>
+          <li>图文与视频，随手记录生活</li>
+          <li>关注喜欢的作者，看到更多灵感</li>
+          <li>点赞、收藏、分享你的喜欢</li>
+        </ul>
+        <span className={styles.brandFoot}>小红薯 · 内容社区</span>
+      </section>
+
+      <section className={styles.card}>
+        <span className={styles.eyebrow}>WELCOME BACK</span>
         <h1 className={styles.title}>登录</h1>
         <p className={styles.subtitle}>未注册的手机号验证后自动创建账号</p>
         {isMockEnabled() && (
@@ -155,7 +173,8 @@ export default function LoginPage() {
         <Link to="/" className={styles.back}>
           先随便逛逛
         </Link>
-      </div>
-    </div>
+        <p className={styles.tip}>登录即表示同意平台规则与隐私政策</p>
+      </section>
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 .grid {
   columns: 2;
-  column-gap: var(--space-3);
+  column-gap: var(--space-4);
 }
 
 .grid > * {
@@ -13,7 +13,13 @@
   }
 }
 
-@media (min-width: 1080px) {
+@media (min-width: 960px) {
+  .grid {
+    columns: 4;
+  }
+}
+
+@media (min-width: 1200px) {
   .grid {
     columns: 5;
   }

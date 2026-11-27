@@ -18,5 +18,10 @@ public interface MQConstants {
      */
     String TOPIC_DELAY_DELETE_NOTE_REDIS_CACHE = "DelayDeleteNoteRedisCacheTopic";
 
+    /**
+     * Topic 主题：笔记点赞、取消点赞计数
+     */
+    String TOPIC_LIKE_UNLIKE = "LikeUnlikeTopic";
+
 }
 

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quanxiaoha.xiaohashu.note.biz.domain.mapper.NoteCountDOMapper">
+  <resultMap id="BaseResultMap" type="com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteCountDO">
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="note_id" jdbcType="BIGINT" property="noteId" />
+    <result column="like_total" jdbcType="BIGINT" property="likeTotal" />
+    <result column="collect_total" jdbcType="BIGINT" property="collectTotal" />
+    <result column="comment_total" jdbcType="BIGINT" property="commentTotal" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    id, note_id, like_total, collect_total, comment_total
+  </sql>
+
+  <select id="selectByNoteId" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_count
+    where note_id = #{noteId,jdbcType=BIGINT}
+    limit 1
+  </select>
+
+  <select id="selectByNoteIds" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_count
+    where note_id in
+    <foreach collection="noteIds" item="noteId" open="(" separator="," close=")">
+      #{noteId,jdbcType=BIGINT}
+    </foreach>
+  </select>
+
+  <insert id="upsertLikeTotal">
+    insert into t_note_count (note_id, like_total, collect_total, comment_total)
+    values (#{noteId,jdbcType=BIGINT}, greatest(#{delta,jdbcType=INTEGER}, 0), 0, 0)
+    on duplicate key update like_total = greatest(like_total + #{delta,jdbcType=INTEGER}, 0)
+  </insert>
+</mapper>

@@ -9,6 +9,7 @@ import {
   FeedSkeleton,
 } from "@/components/states";
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { readHomeScroll } from "@/lib/scrollMemory";
 import styles from "./NoteFeed.module.css";
 
@@ -26,6 +27,7 @@ export default function NoteFeed({
   emptyDescription?: string;
 }) {
   const feed = useInfiniteFeed(tab, noteType);
+  const pull = usePullToRefresh(() => feed.refetch());
   const sentinelRef = useRef<HTMLDivElement>(null);
   const restoredScrollRef = useRef(false);
 
@@ -73,7 +75,25 @@ export default function NoteFeed({
   }, [restoreScroll, feed.isPending]);
 
   return (
-    <>
+    <div
+      className={styles.pullArea}
+      data-testid="feed-pull-area"
+      {...pull.bind}
+    >
+      <div
+        className={styles.pullIndicator}
+        style={{ height: pull.distance }}
+        aria-live="polite"
+      >
+        {pull.refreshing
+          ? "刷新中..."
+          : pull.ready
+            ? "松开刷新"
+            : pull.distance > 0
+              ? "下拉刷新"
+              : ""}
+      </div>
+
       {feed.isPending && (
         <WaterfallGrid>
           <FeedSkeleton />
@@ -93,8 +113,8 @@ export default function NoteFeed({
 
       {notes.length > 0 && (
         <WaterfallGrid>
-          {notes.map((note) => (
-            <NoteCard key={note.id} note={note} />
+          {notes.map((note, index) => (
+            <NoteCard key={note.id} note={note} index={index} />
           ))}
         </WaterfallGrid>
       )}
@@ -109,6 +129,6 @@ export default function NoteFeed({
         !feed.hasNextPage &&
         !feed.isError &&
         notes.length > 0 && <p className={styles.status}>没有更多了</p>}
-    </>
+    </div>
   );
 }

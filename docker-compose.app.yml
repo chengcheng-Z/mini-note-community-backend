@@ -4,7 +4,7 @@ x-app-env: &app-env
   TZ: ${TZ:-Asia/Shanghai}
   SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
   SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: ${NACOS_SERVER_ADDR:-nacos:8848}
-  SPRING_CLOUD_NACOS_DISCOVERY_NAMESPACE: ${NACOS_NAMESPACE:-public}
+  SPRING_CLOUD_NACOS_DISCOVERY_NAMESPACE: ${NACOS_NAMESPACE:-xiaohashu}
   SPRING_CLOUD_NACOS_DISCOVERY_GROUP: DEFAULT_GROUP
   SPRING_CLOUD_NACOS_DISCOVERY_IP: ${DISCOVERY_IP:-}
   SPRING_CLOUD_NACOS_CONFIG_ENABLED: "false"
@@ -75,6 +75,7 @@ services:
         JAR_FILE: xiaohashu-distributed-id-generator/xiaohashu-distributed-id-generator-biz/target/xiaohashu-distributed-id-generator-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *leaf-env]
@@ -94,6 +95,7 @@ services:
         JAR_FILE: xiaohashu-auth/target/xiaohashu-auth-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 288m
     environment:
       <<: [*app-env, *jvm-small, *mysql-env, *redis-env, *aliyun-env]
@@ -113,6 +115,7 @@ services:
         JAR_FILE: xiaohashu-user/xiaohashu-user-biz/target/xiaohashu-user-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *mysql-env, *redis-env, *aliyun-env]
@@ -132,6 +135,7 @@ services:
         JAR_FILE: xiaohashu-kv/xiaohashu-kv-biz/target/xiaohashu-kv-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *cassandra-env]
@@ -151,6 +155,7 @@ services:
         JAR_FILE: xiaohashu-oss/xiaohashu-oss-biz/target/xiaohashu-oss-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 288m
     environment:
       <<: [*app-env, *jvm-small, *oss-env]
@@ -170,6 +175,7 @@ services:
         JAR_FILE: xiaohashu-note/xiaohashu-note-biz/target/xiaohashu-note-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 384m
     environment:
       <<: [*app-env, *jvm-note, *mysql-env, *redis-env, *rocketmq-env]
@@ -189,6 +195,7 @@ services:
         JAR_FILE: xiaohashu-user-relation/xiaohashu-user-relation-biz/target/xiaohashu-user-relation-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *mysql-env, *redis-env, *rocketmq-env]
@@ -208,6 +215,7 @@ services:
         JAR_FILE: xiaohashu-count/xiaohashu-count-biz/target/xiaohashu-count-biz-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *mysql-env, *redis-env, *rocketmq-env]
@@ -227,6 +235,7 @@ services:
         JAR_FILE: xiaohashu-gateway/target/xiaohashu-gateway-0.0.1-SNAPSHOT.jar
     restart: unless-stopped
     init: true
+    user: "0:0"
     mem_limit: 320m
     environment:
       <<: [*app-env, *jvm-medium, *redis-env]
@@ -236,3 +245,22 @@ services:
       - ./logs/gateway:/app/logs
     networks:
       - xiaohashu
+
+  frontend:
+    image: ${APP_IMAGE_PREFIX:-xiaohashu}/frontend:${TAG:-latest}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      - gateway
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    networks:
+      - xiaohashu
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

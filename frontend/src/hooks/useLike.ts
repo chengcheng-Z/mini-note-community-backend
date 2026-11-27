@@ -105,8 +105,10 @@ export function useLike(noteId: number, liked: boolean) {
       }
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ["note", noteId] });
-      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      window.setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ["note", noteId] });
+        void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      }, 1500);
     },
   });
 

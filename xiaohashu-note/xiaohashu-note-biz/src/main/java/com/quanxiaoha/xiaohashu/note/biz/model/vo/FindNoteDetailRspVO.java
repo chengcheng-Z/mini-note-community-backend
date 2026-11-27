@@ -52,5 +52,15 @@ public class FindNoteDetailRspVO {
      */
     private Integer visible;
 
+    /**
+     * 点赞总数
+     */
+    private Long likeCount;
+
+    /**
+     * 当前用户是否已点赞
+     */
+    private Boolean liked;
+
 }
 

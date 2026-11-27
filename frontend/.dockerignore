@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+.env.local
+.env.development.local
+.env.production.local
+.git
+.gitignore
+dev.log
+*.png
+*.log
+specs

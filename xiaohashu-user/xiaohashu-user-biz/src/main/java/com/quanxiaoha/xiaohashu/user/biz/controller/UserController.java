@@ -1,5 +1,6 @@
 package com.quanxiaoha.xiaohashu.user.biz.controller;
 
+import com.quanxiaoha.framework.biz.context.holder.LoginUserContextHolder;
 import com.quanxiaoha.framework.biz.operationlog.aspect.ApiOperationLog;
 import com.quanxiaoha.framework.common.response.Response;
 import com.quanxiaoha.xiaohashu.user.biz.model.vo.UpdateUserInfoReqVO;
@@ -64,6 +65,13 @@ public class UserController {
     @ApiOperationLog(description = "查询用户信息")
     public Response<FindUserByIdRspDTO> findById(@Validated @RequestBody FindUserByIdReqDTO findUserByIdReqDTO){
         return userService.findById(findUserByIdReqDTO);
+    }
+
+    @PostMapping("/me")
+    @ApiOperationLog(description = "查询当前登录用户信息")
+    public Response<FindUserByIdRspDTO> findCurrentUser() {
+        Long userId = LoginUserContextHolder.getUserId();
+        return userService.findById(FindUserByIdReqDTO.builder().id(userId).build());
     }
 
     @PostMapping("/findByIds")

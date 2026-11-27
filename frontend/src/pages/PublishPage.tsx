@@ -5,6 +5,7 @@ import { ApiError } from "@/api/client";
 import { uploadFile } from "@/api/files";
 import { publishNote } from "@/api/notes";
 import type { PublishNoteRequest } from "@/api/types";
+import { useToast } from "@/components/toast/ToastContext";
 import styles from "./PublishPage.module.css";
 
 type Mode = "image" | "video";
@@ -47,8 +48,10 @@ export default function PublishPage() {
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const itemsRef = useRef(items);
 
   useEffect(() => {
@@ -82,9 +85,7 @@ export default function PublishPage() {
     }
   }
 
-  function handleSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.target.files ?? []);
-    event.target.value = "";
+  function handleFiles(selected: File[]) {
     setError("");
 
     if (selected.length === 0) {
@@ -133,6 +134,23 @@ export default function PublishPage() {
 
     setItems((current) => [...current, ...nextItems]);
     nextItems.forEach((item) => void startUpload(item));
+  }
+
+  function handleSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    handleFiles(selected);
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragging(false);
+    handleFiles(Array.from(event.dataTransfer.files ?? []));
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDragging(true);
   }
 
   function removeItem(id: string) {
@@ -189,12 +207,17 @@ export default function PublishPage() {
     setSubmitting(true);
 
     try {
-      await publishNote(payload);
+      const noteId = await publishNote(payload);
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
-      navigate("/");
+      void queryClient.invalidateQueries({ queryKey: ["profileStats"] });
+      showToast("发布成功", "success");
+      navigate(typeof noteId === "number" ? `/note/${noteId}` : "/");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "发布失败，请稍后重试");
+      showToast(
+        err instanceof ApiError ? err.message : "发布失败，请稍后重试",
+        "error",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -202,7 +225,10 @@ export default function PublishPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>发布笔记</h1>
+      <header className={styles.pageHeader}>
+        <h1 className={styles.title}>发布笔记</h1>
+        <p className={styles.subtitle}>记录生活，分享你的灵感</p>
+      </header>
 
       <form className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.modeRow} role="group" aria-label="笔记类型">
@@ -229,9 +255,20 @@ export default function PublishPage() {
         </div>
 
         {mode === "image" ? (
-          <section className={styles.section}>
+          <section
+            className={
+              dragging ? `${styles.section} ${styles.dragging}` : styles.section
+            }
+            data-testid="image-dropzone"
+            onDragOver={handleDragOver}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+          >
             <div className={styles.sectionHeader}>
-              <span>图片</span>
+              <span>
+                图片
+                <span className={styles.hint}>可拖拽上传</span>
+              </span>
               <span className={styles.counter}>
                 {items.length} / {MAX_IMAGES}
               </span>
@@ -239,11 +276,23 @@ export default function PublishPage() {
 
             <div className={styles.imageGrid}>
               {items.map((item) => (
-                <div key={item.id} className={styles.thumb} data-status={item.status}>
+                <div
+                  key={item.id}
+                  className={styles.thumb}
+                  data-status={item.status}
+                >
                   <img src={item.previewUrl} alt={item.file.name} />
                   {item.status !== "done" && (
                     <span className={styles.progress}>
-                      {item.status === "error" ? "失败" : `${item.progress}%`}
+                      <span
+                        className={styles.progressBar}
+                        style={{ width: `${item.progress}%` }}
+                      />
+                      <span className={styles.progressText}>
+                        {item.status === "error"
+                          ? "失败"
+                          : `${item.progress}%`}
+                      </span>
                     </span>
                   )}
                   <button
@@ -259,7 +308,8 @@ export default function PublishPage() {
 
               {items.length < MAX_IMAGES && (
                 <label className={styles.addTile}>
-                  <span>+</span>
+                  <span className={styles.addIcon}>+</span>
+                  <span className={styles.addText}>添加图片</span>
                   <input
                     className={styles.fileInput}
                     type="file"
@@ -295,17 +345,27 @@ export default function PublishPage() {
             )}
           </section>
         ) : (
-          <section className={styles.section}>
+          <section
+            className={
+              dragging ? `${styles.section} ${styles.dragging}` : styles.section
+            }
+            data-testid="video-dropzone"
+            onDragOver={handleDragOver}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+          >
             <div className={styles.sectionHeader}>
               <span>视频</span>
               <span className={styles.counter}>
-                {items.length > 0 ? "视频已选择" : "未选择"}
+                {items.length > 0 ? "视频已选择" : "可拖拽上传"}
               </span>
             </div>
 
             {items.length === 0 ? (
               <label className={styles.videoPicker}>
+                <span className={styles.addIcon}>+</span>
                 <span>选择一个视频</span>
+                <span className={styles.pickerHint}>MP4 / WebM / MOV</span>
                 <input
                   className={styles.fileInput}
                   type="file"
@@ -345,23 +405,31 @@ export default function PublishPage() {
         )}
 
         <label className={styles.field}>
-          <span className={styles.label}>标题</span>
+          <span className={styles.labelRow}>
+            <span className={styles.label}>标题</span>
+            <span className={styles.counter}>{title.length} / 20</span>
+          </span>
           <input
             className={styles.input}
             maxLength={20}
             value={title}
+            aria-label="标题"
             placeholder="写个标题（最多 20 字）"
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
 
         <label className={styles.field}>
-          <span className={styles.label}>正文</span>
+          <span className={styles.labelRow}>
+            <span className={styles.label}>正文</span>
+            <span className={styles.counter}>{content.length} / 1000</span>
+          </span>
           <textarea
             className={styles.textarea}
             maxLength={1000}
             rows={5}
             value={content}
+            aria-label="正文"
             placeholder="分享你的故事（最多 1000 字）"
             onChange={(event) => setContent(event.target.value)}
           />

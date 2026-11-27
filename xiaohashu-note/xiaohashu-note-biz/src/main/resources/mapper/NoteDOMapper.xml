@@ -205,6 +205,40 @@
     where id = #{id,jdbcType=BIGINT} and creator_id = #{creatorId,jdbcType=BIGINT}
   </update>
 
+  <sql id="Feed_Where">
+    <where>
+      `status` = 1
+      <if test="creatorId != null">
+        and creator_id = #{creatorId,jdbcType=BIGINT}
+      </if>
+      <if test="creatorIds != null and creatorIds.size() > 0">
+        and creator_id in
+        <foreach collection="creatorIds" item="creator" open="(" separator="," close=")">
+          #{creator,jdbcType=BIGINT}
+        </foreach>
+      </if>
+      <if test="includePrivate == false">
+        and visible = 0
+      </if>
+      <if test="noteType != null">
+        and `type` = #{noteType,jdbcType=TINYINT}
+      </if>
+    </where>
+  </sql>
 
+  <select id="selectFeed" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note
+    <include refid="Feed_Where" />
+    order by is_top desc, create_time desc
+    limit #{offset,jdbcType=BIGINT}, #{limit,jdbcType=BIGINT}
+  </select>
+
+  <select id="countFeed" resultType="long">
+    select count(*)
+    from t_note
+    <include refid="Feed_Where" />
+  </select>
 
 </mapper>

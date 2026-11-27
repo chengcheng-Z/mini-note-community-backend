@@ -90,4 +90,31 @@
       `status` = #{status,jdbcType=TINYINT}
     where id = #{id,jdbcType=BIGINT}
   </update>
+
+  <select id="selectByUserIdAndNoteId" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_like
+    where user_id = #{userId,jdbcType=BIGINT}
+      and note_id = #{noteId,jdbcType=BIGINT}
+    limit 1
+  </select>
+
+  <select id="selectLikedNoteIds" resultType="long">
+    select note_id
+    from t_note_like
+    where user_id = #{userId,jdbcType=BIGINT}
+      and `status` = 1
+      and note_id in
+    <foreach collection="noteIds" item="noteId" open="(" separator="," close=")">
+      #{noteId,jdbcType=BIGINT}
+    </foreach>
+  </select>
+
+  <update id="updateStatus">
+    update t_note_like
+    set `status` = #{status,jdbcType=TINYINT}
+    where id = #{id,jdbcType=BIGINT}
+      and `status` = #{expectedStatus,jdbcType=TINYINT}
+  </update>
 </mapper>

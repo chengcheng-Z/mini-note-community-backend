@@ -1,8 +1,10 @@
 package com.quanxiaoha.xiaohashu.note.biz.service;
 
+import com.quanxiaoha.framework.common.response.PageResponse;
 import com.quanxiaoha.framework.common.response.Response;
 import com.quanxiaoha.xiaohashu.note.biz.model.vo.*;
 
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -18,7 +20,7 @@ public interface NoteService {
      * @param publishNoteReqVO
      * @return
      */
-    Response<?> publishNote(PublishNoteReqVO publishNoteReqVO);
+    Response<Long> publishNote(PublishNoteReqVO publishNoteReqVO);
     /**
      * 笔记详情
      * @param findNoteDetailReqVO
@@ -57,4 +59,24 @@ public interface NoteService {
      * @return
      */
     Response<?> topNote(TopNoteReqVO topNoteReqVO);
+
+    /**
+     * 查询笔记信息流
+     */
+    PageResponse<FindNoteFeedRspVO> findNoteFeed(FindNoteFeedReqVO findNoteFeedReqVO);
+
+    /**
+     * 点赞笔记
+     */
+    Response<?> likeNote(LikeNoteReqVO likeNoteReqVO);
+
+    /**
+     * 取消点赞
+     */
+    Response<?> unlikeNote(LikeNoteReqVO likeNoteReqVO);
+
+    /**
+     * 批量查询点赞状态
+     */
+    Map<String, Boolean> findLikedStatus(LikedStatusReqVO likedStatusReqVO);
 }

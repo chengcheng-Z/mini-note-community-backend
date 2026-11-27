@@ -90,4 +90,28 @@
       comment_total = #{commentTotal,jdbcType=BIGINT}
     where id = #{id,jdbcType=BIGINT}
   </update>
+
+  <select id="selectByNoteId" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_count
+    where note_id = #{noteId,jdbcType=BIGINT}
+    limit 1
+  </select>
+
+  <select id="selectByNoteIds" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_count
+    where note_id in
+    <foreach collection="noteIds" item="noteId" open="(" separator="," close=")">
+      #{noteId,jdbcType=BIGINT}
+    </foreach>
+  </select>
+
+  <insert id="upsertLikeTotalByNoteId">
+    insert into t_note_count (note_id, like_total, collect_total, comment_total)
+    values (#{noteId,jdbcType=BIGINT}, #{likeTotal,jdbcType=BIGINT}, 0, 0)
+    on duplicate key update like_total = values(like_total)
+  </insert>
 </mapper>

@@ -1,6 +1,7 @@
 package com.quanxiaoha.xiaohashu.note.biz.controller;
 
 import com.quanxiaoha.framework.biz.operationlog.aspect.ApiOperationLog;
+import com.quanxiaoha.framework.common.response.PageResponse;
 import com.quanxiaoha.framework.common.response.Response;
 import com.quanxiaoha.xiaohashu.note.biz.model.vo.*;
 import com.quanxiaoha.xiaohashu.note.biz.service.NoteService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -30,8 +32,32 @@ public class NoteController {
 
     @PostMapping(value = "/publish")
     @ApiOperationLog(description = "笔记发布")
-    public Response<?> publishNote(@Validated @RequestBody PublishNoteReqVO publishNoteReqVO) {
+    public Response<Long> publishNote(@Validated @RequestBody PublishNoteReqVO publishNoteReqVO) {
         return noteService.publishNote(publishNoteReqVO);
+    }
+
+    @PostMapping(value = "/feed")
+    @ApiOperationLog(description = "笔记信息流")
+    public PageResponse<FindNoteFeedRspVO> findNoteFeed(@RequestBody(required = false) FindNoteFeedReqVO findNoteFeedReqVO) {
+        return noteService.findNoteFeed(findNoteFeedReqVO);
+    }
+
+    @PostMapping(value = "/like")
+    @ApiOperationLog(description = "点赞笔记")
+    public Response<?> likeNote(@Validated @RequestBody LikeNoteReqVO likeNoteReqVO) {
+        return noteService.likeNote(likeNoteReqVO);
+    }
+
+    @PostMapping(value = "/unlike")
+    @ApiOperationLog(description = "取消点赞")
+    public Response<?> unlikeNote(@Validated @RequestBody LikeNoteReqVO likeNoteReqVO) {
+        return noteService.unlikeNote(likeNoteReqVO);
+    }
+
+    @PostMapping(value = "/liked/status")
+    @ApiOperationLog(description = "批量查询点赞状态")
+    public Response<Map<String, Boolean>> findLikedStatus(@Validated @RequestBody LikedStatusReqVO likedStatusReqVO) {
+        return Response.success(noteService.findLikedStatus(likedStatusReqVO));
     }
 
 

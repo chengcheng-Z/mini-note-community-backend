@@ -5,6 +5,15 @@
   border-radius: var(--radius-card);
 }
 
+.imageButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: #000000;
+  border: none;
+  cursor: zoom-in;
+}
+
 .image {
   display: block;
   width: 100%;

@@ -28,5 +28,15 @@ public interface MQConstants {
      */
     String TOPIC_COUNT_FOLLOWING_2_DB = "CountFollowing2DBTopic";
 
+    /**
+     * Topic: 笔记点赞、取消点赞计数
+     */
+    String TOPIC_LIKE_UNLIKE = "LikeUnlikeTopic";
+
+    /**
+     * Topic: 笔记点赞数入库
+     */
+    String TOPIC_COUNT_NOTE_LIKE_2_DB = "CountNoteLike2DBTopic";
+
 }
 
