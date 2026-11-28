@@ -177,6 +177,8 @@ services:
       TZ: Asia/Shanghai
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      # 浏览器直传需要 CORS；生产建议改成实际域名
+      MINIO_API_CORS_ALLOW_ORIGIN: ${MINIO_CORS_ALLOW_ORIGIN:-*}
     ports:
       - "${INFRA_BIND_IP:-127.0.0.1}:9000:9000"
       - "${INFRA_BIND_IP:-127.0.0.1}:9001:9001"

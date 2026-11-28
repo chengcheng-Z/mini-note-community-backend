@@ -29,10 +29,19 @@ public class MinioVideoStorageStrategy implements VideoStorageStrategy {
 
     private final MinioClient minioClient;
 
+    private final MinioClient presignClient;
+
     private final MinioProperties minioProperties;
 
     public MinioVideoStorageStrategy(MinioClient minioClient, MinioProperties minioProperties) {
+        this(minioClient, minioClient, minioProperties);
+    }
+
+    public MinioVideoStorageStrategy(MinioClient minioClient,
+                                     MinioClient presignClient,
+                                     MinioProperties minioProperties) {
         this.minioClient = minioClient;
+        this.presignClient = presignClient;
         this.minioProperties = minioProperties;
     }
 
@@ -105,7 +114,7 @@ public class MinioVideoStorageStrategy implements VideoStorageStrategy {
 
     private String presignPut(String objectKey) {
         try {
-            return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+            return presignClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.PUT)
                     .bucket(BUCKET)
                     .object(objectKey)

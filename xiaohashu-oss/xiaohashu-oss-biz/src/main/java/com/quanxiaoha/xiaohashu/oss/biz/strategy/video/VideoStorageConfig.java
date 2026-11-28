@@ -19,9 +19,11 @@ import org.springframework.context.annotation.Primary;
 public class VideoStorageConfig {
 
     @Bean
-    public VideoStorageStrategy minioVideoStorageStrategy(MinioClient minioClient,
-                                                          MinioProperties minioProperties) {
-        return new MinioVideoStorageStrategy(minioClient, minioProperties);
+    public VideoStorageStrategy minioVideoStorageStrategy(
+            @Qualifier("minioClient") MinioClient minioClient,
+            @Qualifier("minioPresignClient") MinioClient minioPresignClient,
+            MinioProperties minioProperties) {
+        return new MinioVideoStorageStrategy(minioClient, minioPresignClient, minioProperties);
     }
 
     @Bean
