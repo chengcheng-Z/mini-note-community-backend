@@ -61,6 +61,12 @@ public class UserController {
     public Response<?> updatePassword(@Validated @RequestBody UpdateUserPasswordReqDTO updateUserPasswordReqDTO) {
         return userService.updatePassword(updateUserPasswordReqDTO);
     }
+    @PostMapping("/password/updateByPhone")
+    @ApiOperationLog(description = "按手机号更新密码")
+    public Response<?> updatePasswordByPhone(@Validated @RequestBody UpdateUserPasswordByPhoneReqDTO dto) {
+        return userService.updatePasswordByPhone(dto);
+    }
+
     @PostMapping("/findById")
     @ApiOperationLog(description = "查询用户信息")
     public Response<FindUserByIdRspDTO> findById(@Validated @RequestBody FindUserByIdReqDTO findUserByIdReqDTO){

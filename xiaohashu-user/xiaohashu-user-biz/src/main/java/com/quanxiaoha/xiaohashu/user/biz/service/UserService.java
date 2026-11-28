@@ -44,6 +44,11 @@ public interface UserService {
      * @return
      */
     Response<?> updatePassword(UpdateUserPasswordReqDTO updateUserPasswordReqDTO);
+
+    /**
+     * 按手机号更新密码
+     */
+    Response<?> updatePasswordByPhone(UpdateUserPasswordByPhoneReqDTO updateUserPasswordByPhoneReqDTO);
     /**
      * 根据用户 ID 查询用户信息
      *

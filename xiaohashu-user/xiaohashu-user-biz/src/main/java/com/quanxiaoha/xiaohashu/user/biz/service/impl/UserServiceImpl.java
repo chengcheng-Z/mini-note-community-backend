@@ -216,6 +216,7 @@ public class UserServiceImpl implements UserService {
         UserDO userDO = UserDO.builder()
                 .id(userId)
                 .phone(phone)
+                .password(registerUserReqDTO.getPassword())
                 .xiaohashuId(xiaohashuId) // 自动生成小红书号 ID
                 .nickname("小红薯" + xiaohashuId) // 自动生成昵称, 如：小红薯10000
                 .status(StatusEnum.ENABLE.getValue()) // 状态为启用
@@ -250,6 +251,24 @@ public class UserServiceImpl implements UserService {
         redisTemplate.opsForValue().set(userRolesKey, JsonUtils.toJsonString(roles));
 
         return Response.success(userId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Response<?> updatePasswordByPhone(UpdateUserPasswordByPhoneReqDTO dto) {
+        UserDO userDO = userDOMapper.selectByPhone(dto.getPhone());
+
+        if (Objects.isNull(userDO)) {
+            throw new BizException(ResponseCodeEnum.USER_NOT_FOUND);
+        }
+
+        userDOMapper.updateByPrimaryKeySelective(UserDO.builder()
+                .id(userDO.getId())
+                .password(dto.getEncodePassword())
+                .updateTime(LocalDateTime.now())
+                .build());
+
+        return Response.success();
     }
 
     /**

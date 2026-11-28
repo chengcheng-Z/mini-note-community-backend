@@ -49,6 +49,12 @@ public interface UserFeignApi {
     Response<?> updatePassword(@RequestBody UpdateUserPasswordReqDTO updateUserPasswordReqDTO);
 
     /**
+     * 按手机号更新密码
+     */
+    @PostMapping(value = PREFIX + "/password/updateByPhone")
+    Response<?> updatePasswordByPhone(@RequestBody UpdateUserPasswordByPhoneReqDTO updateUserPasswordByPhoneReqDTO);
+
+    /**
      * 根据用户 ID 查询用户信息
      *
      * @param findUserByIdReqDTO

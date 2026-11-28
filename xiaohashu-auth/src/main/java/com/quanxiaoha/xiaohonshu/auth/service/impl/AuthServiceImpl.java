@@ -14,6 +14,7 @@ import com.quanxiaoha.xiaohonshu.auth.model.vo.user.UpdatePasswordReqVO;
 import com.quanxiaoha.xiaohonshu.auth.rpc.UserRpcService;
 import com.quanxiaoha.xiaohonshu.auth.service.AuthService;
 import com.quanxiaoha.xiaohonshu.auth.model.vo.user.UserLoginReqVO;
+import com.quanxiaoha.xiaohonshu.auth.model.vo.user.UserRegisterReqVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -52,6 +53,7 @@ public class AuthServiceImpl implements AuthService {
             switch (loginTypeEnum) {
                 case PASSWORD: // 密码登录
                     String password = userLoginReqVO.getPassword();
+                    Preconditions.checkArgument(StringUtils.isNotBlank(password), "密码不能为空");
 
                     // RPC: 调用用户服务，通过手机号查询用户
                     FindUserByPhoneRspDTO findUserByPhoneRspDTO = userRpcService.findUserByPhone(phone);
@@ -63,6 +65,10 @@ public class AuthServiceImpl implements AuthService {
 
                     // 拿到密文密码
                     String encodePassword = findUserByPhoneRspDTO.getPassword();
+
+                    if (StringUtils.isBlank(encodePassword)) {
+                        throw new BizException(ResponseCodeEnum.PASSWORD_NOT_SET);
+                    }
 
                     // 匹配密码是否一致
                     boolean isPasswordCorrect = passwordEncoder.matches(password, encodePassword);
@@ -109,6 +115,36 @@ public class AuthServiceImpl implements AuthService {
         // 返回 Token 令牌
         return Response.success(tokenInfo.tokenValue);
 
+    }
+
+    @Override
+    public Response<?> register(UserRegisterReqVO userRegisterReqVO) {
+        String phone = userRegisterReqVO.getPhone();
+        String password = userRegisterReqVO.getPassword();
+
+        Preconditions.checkArgument(StringUtils.isNotBlank(password)
+                && password.length() >= 6 && password.length() <= 20, "密码长度需为 6-20 位");
+
+        String encodePassword = passwordEncoder.encode(password);
+        FindUserByPhoneRspDTO existing = userRpcService.findUserByPhone(phone);
+
+        if (Objects.nonNull(existing)) {
+            // 老账号（验证码注册）没有密码时，允许首次设置密码
+            if (StringUtils.isBlank(existing.getPassword())) {
+                userRpcService.updatePasswordByPhone(phone, encodePassword);
+                return Response.success();
+            }
+
+            throw new BizException(ResponseCodeEnum.PHONE_ALREADY_REGISTERED);
+        }
+
+        Long userId = userRpcService.registerUser(phone, encodePassword);
+
+        if (Objects.isNull(userId)) {
+            throw new BizException(ResponseCodeEnum.LOGIN_FAIL);
+        }
+
+        return Response.success();
     }
 
     @Override

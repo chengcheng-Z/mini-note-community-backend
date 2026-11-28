@@ -21,6 +21,8 @@ public enum ResponseCodeEnum implements BaseExceptionInterface {
     LOGIN_TYPE_ERROR("AUTH-20002", "登录类型错误"),
     USER_NOT_FOUND("AUTH-20003", "该用户不存在"),
     PHONE_OR_PASSWORD_ERROR("AUTH-20004", "手机号或密码错误"),
+    PHONE_ALREADY_REGISTERED("AUTH-20006", "该手机号已注册，请直接登录"),
+    PASSWORD_NOT_SET("AUTH-20007", "该账号还没有设置密码，请先注册密码"),
     ;
 
 

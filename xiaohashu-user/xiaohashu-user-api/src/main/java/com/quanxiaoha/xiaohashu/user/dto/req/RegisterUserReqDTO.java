@@ -26,4 +26,9 @@ public class RegisterUserReqDTO {
     @PhoneNumber
     private String phone;
 
+    /**
+     * 已加密的密码，验证码注册时可为空
+     */
+    private String password;
+
 }
