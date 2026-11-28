@@ -66,8 +66,8 @@ class AliyunMpsVideoStorageStrategyTest {
         assertThat(ticket.getUploadMode()).isEqualTo(VideoUploadMode.OSS_MULTIPART);
         assertThat(ticket.getUploadId()).isEqualTo("upload-1");
         assertThat(ticket.getObjectKey()).isEqualTo("video/1/v_1_abc.mp4");
-        assertThat(ticket.getPartSize()).isEqualTo(5L * 1024 * 1024);
-        assertThat(ticket.getParts()).hasSize(3);
+        assertThat(ticket.getPartSize()).isEqualTo(10L * 1024 * 1024);
+        assertThat(ticket.getParts()).hasSize(2);
     }
 
     @Test
@@ -85,7 +85,7 @@ class AliyunMpsVideoStorageStrategyTest {
                 .build(), null);
 
         assertThat(ticket.getUploadId()).isEqualTo("upload-1");
-        assertThat(ticket.getParts()).hasSize(3);
+        assertThat(ticket.getParts()).hasSize(2);
     }
 
     @Test

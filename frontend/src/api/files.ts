@@ -147,7 +147,7 @@ export function getVideoStatus(videoKey: string): Promise<VideoStatus> {
 }
 
 async function waitForVideoReady(videoKey: string): Promise<void> {
-  const deadline = Date.now() + 5 * 60 * 1000;
+  const deadline = Date.now() + 30 * 60 * 1000;
   let lastStatus: string | undefined;
 
   while (Date.now() < deadline) {

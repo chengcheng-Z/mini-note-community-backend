@@ -32,7 +32,7 @@ public class FileServiceImpl implements FileService {
     private static final String MINIOBUCKET_NAME = "xiaohashu";
     private static final String ALIYUNBUCKET_NAME = "xiaohashu-cheng";
 
-    private static final long MAX_VIDEO_SIZE = 200L * 1024 * 1024;
+    private static final long MAX_VIDEO_SIZE = 5L * 1024 * 1024 * 1024;
     private static final Set<String> VIDEO_SUFFIXES = Set.of(".mp4", ".webm", ".mov", ".m4v");
 
     @Override
@@ -62,7 +62,7 @@ public class FileServiceImpl implements FileService {
 
     private void validateVideo(MultipartFile file) {
         Preconditions.checkArgument(Objects.nonNull(file) && file.getSize() > 0, "视频不能为空");
-        Preconditions.checkArgument(file.getSize() <= MAX_VIDEO_SIZE, "视频不能超过 200MB");
+        Preconditions.checkArgument(file.getSize() <= MAX_VIDEO_SIZE, "视频不能超过 5GB");
 
         String contentType = file.getContentType();
         Preconditions.checkArgument(StringUtils.isNotBlank(contentType)

@@ -43,7 +43,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
 
     private static final String PROVIDER = "aliyun_mps";
 
-    private static final long MIN_PART_SIZE = 5L * 1024 * 1024;
+    private static final long MIN_PART_SIZE = 10L * 1024 * 1024;
 
     private static final int MAX_PARTS = 10000;
 
@@ -65,6 +65,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
     public VideoUploadTicket initUpload(VideoPrepareCmd cmd) {
         String objectKey = buildInputObjectKey(cmd.getUserId(), cmd.getVideoKey(), suffix(cmd.getFileName()));
         long fileSize = cmd.getFileSize() == null ? 0L : cmd.getFileSize();
+        validateVideoSize(fileSize);
         long partSize = resolvePartSize(fileSize);
         int partCount = countParts(fileSize, partSize);
 
@@ -94,6 +95,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
         }
 
         long fileSize = ctx.getSize() == null ? 0L : ctx.getSize();
+        validateVideoSize(fileSize);
         long partSize = resolvePartSize(fileSize);
         int partCount = countParts(fileSize, partSize);
 
@@ -233,17 +235,41 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
             throw new IllegalStateException("上传会话已失效，请重新上传");
         }
 
-        PartListing listing = ossClient.listParts(new ListPartsRequest(
-                mpsProperties.getBucket(), ctx.getObjectKey(), uploadId));
-        List<PartSummary> uploadedParts = listing == null ? null : listing.getParts();
+        List<PartETag> partETags = new ArrayList<>();
+        Integer partNumberMarker = null;
 
-        if (uploadedParts == null || uploadedParts.isEmpty()) {
-            throw new IllegalStateException("未检测到已上传分片");
+        while (true) {
+            ListPartsRequest listPartsRequest = new ListPartsRequest(
+                    mpsProperties.getBucket(), ctx.getObjectKey(), uploadId);
+
+            if (partNumberMarker != null) {
+                listPartsRequest.setPartNumberMarker(partNumberMarker);
+            }
+
+            PartListing listing = ossClient.listParts(listPartsRequest);
+
+            if (listing == null || listing.getParts() == null || listing.getParts().isEmpty()) {
+                break;
+            }
+
+            for (PartSummary part : listing.getParts()) {
+                partETags.add(new PartETag(part.getPartNumber(), part.getETag()));
+            }
+
+            if (!listing.isTruncated()) {
+                break;
+            }
+
+            Integer nextMarker = listing.getNextPartNumberMarker();
+            if (nextMarker == null || nextMarker.equals(partNumberMarker)) {
+                break;
+            }
+            partNumberMarker = nextMarker;
         }
 
-        List<PartETag> partETags = uploadedParts.stream()
-                .map(part -> new PartETag(part.getPartNumber(), part.getETag()))
-                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        if (partETags.isEmpty()) {
+            throw new IllegalStateException("未检测到已上传分片");
+        }
 
         ossClient.completeMultipartUpload(new CompleteMultipartUploadRequest(
                 mpsProperties.getBucket(), ctx.getObjectKey(), uploadId, partETags));
@@ -268,6 +294,13 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
         }
 
         return parts;
+    }
+
+    private void validateVideoSize(long fileSize) {
+        if (fileSize > mpsProperties.getMaxVideoSize()) {
+            long maxGb = mpsProperties.getMaxVideoSize() / (1024L * 1024 * 1024);
+            throw new IllegalStateException("视频不能超过 " + maxGb + "GB");
+        }
     }
 
     private long resolvePartSize(long fileSize) {

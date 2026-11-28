@@ -24,7 +24,7 @@ type UploadItem = {
 
 const MAX_IMAGES = 9;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 200 * 1024 * 1024;
+const MAX_VIDEO_SIZE = 5 * 1024 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
 
@@ -132,7 +132,7 @@ export default function PublishPage() {
       }
 
       if (selected.some((file) => file.size > MAX_VIDEO_SIZE)) {
-        setError("视频不能超过 200MB");
+        setError("视频不能超过 5GB");
         return;
       }
     }

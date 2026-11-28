@@ -6,8 +6,8 @@ spring:
     active: dev
   servlet:
     multipart:
-      max-file-size: 200MB
-      max-request-size: 210MB
+      max-file-size: 5GB
+      max-request-size: 5GB
 
 mybatis:
   mapper-locations: classpath:/mapper/**/*.xml
@@ -48,3 +48,5 @@ aliyun:
     play-base-url: ${ALIYUN_MPS_PLAY_BASE_URL:https://mumubucket260303.oss-cn-beijing.aliyuncs.com/}
     private-bucket: ${ALIYUN_MPS_PRIVATE_BUCKET:false}
     presign-expire-seconds: ${ALIYUN_MPS_PRESIGN_EXPIRE:3600}
+    part-size: ${ALIYUN_MPS_PART_SIZE:10485760}
+    max-video-size: ${ALIYUN_MPS_MAX_VIDEO_SIZE:5368709120}

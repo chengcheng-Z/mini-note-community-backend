@@ -82,7 +82,12 @@ public class MpsProperties {
     /**
      * 分片大小，默认 5MB
      */
-    private long partSize = 5L * 1024 * 1024;
+    private long partSize = 10L * 1024 * 1024;
+
+    /**
+     * 单视频最大大小，默认 5GB
+     */
+    private long maxVideoSize = 5L * 1024 * 1024 * 1024;
 
     /**
      * 多码率模板，格式：480P:S00000001-200010,720P:S00000001-200020,1080P:S00000001-200030
