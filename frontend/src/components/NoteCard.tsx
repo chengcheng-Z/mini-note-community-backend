@@ -67,7 +67,7 @@ function VideoPreview({
   }, []);
 
   useEffect(() => {
-    if (!visible || !hovered || playUrl || !videoKey || failed) {
+    if (!visible || playUrl || !videoKey || failed) {
       return;
     }
 
@@ -94,7 +94,7 @@ function VideoPreview({
     return () => {
       cancelled = true;
     };
-  }, [visible, hovered, playUrl, videoKey, failed]);
+  }, [visible, playUrl, videoKey, failed]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -135,10 +135,18 @@ function VideoPreview({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
+        />
+      ) : poster ? (
+        <img
+          className={styles.media}
+          src={poster}
+          alt=""
+          loading="lazy"
+          decoding="async"
         />
       ) : (
-        <div className={styles.videoFallback} aria-label="视频" />
+        <div className={styles.videoFallback} aria-hidden="true" />
       )}
       <span className={styles.playBadge} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
