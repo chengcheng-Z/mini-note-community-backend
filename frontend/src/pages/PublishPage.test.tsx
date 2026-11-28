@@ -4,14 +4,17 @@ import { setupServer } from "msw/node";
 import { MemoryRouter } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { TOKEN_KEY } from "@/api/session";
-import { uploadFile } from "@/api/files";
+import { uploadFile, uploadVideo } from "@/api/files";
 import { publishNote } from "@/api/notes";
 import App from "@/App";
 import AuthProvider from "@/auth/AuthProvider";
 import { resetMockData } from "@/mocks/data";
 import { handlers } from "@/mocks/handlers";
 
-vi.mock("@/api/files", () => ({ uploadFile: vi.fn() }));
+vi.mock("@/api/files", () => ({
+  uploadFile: vi.fn(),
+  uploadVideo: vi.fn(),
+}));
 vi.mock("@/api/notes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/notes")>();
   return { ...actual, publishNote: vi.fn() };
@@ -19,6 +22,7 @@ vi.mock("@/api/notes", async (importOriginal) => {
 
 const server = setupServer(...handlers);
 const uploadMock = vi.mocked(uploadFile);
+const uploadVideoMock = vi.mocked(uploadVideo);
 const publishMock = vi.mocked(publishNote);
 
 function renderPublish() {
@@ -48,6 +52,7 @@ describe("PublishPage", () => {
   beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
   beforeEach(() => {
     uploadMock.mockReset();
+    uploadVideoMock.mockReset();
     publishMock.mockReset();
     publishMock.mockResolvedValue(null);
   });
@@ -121,7 +126,9 @@ describe("PublishPage", () => {
   });
 
   test("publishes a video note", async () => {
-    uploadMock.mockResolvedValue("https://cdn/uploaded.mp4");
+    uploadVideoMock.mockResolvedValue({
+      videoKey: "video/1/uploaded.mp4",
+    });
     renderPublish();
     await screen.findByRole("heading", { name: "发布笔记" });
     const file = new File(["video"], "a.mp4", { type: "video/mp4" });
@@ -140,7 +147,7 @@ describe("PublishPage", () => {
     ).toBeInTheDocument();
     expect(publishMock).toHaveBeenCalledWith({
       type: 1,
-      videoUri: "https://cdn/uploaded.mp4",
+      videoKey: "video/1/uploaded.mp4",
       title: "",
       content: "",
     });

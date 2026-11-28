@@ -12,6 +12,7 @@
     <result column="type" jdbcType="TINYINT" property="type" />
     <result column="img_uris" jdbcType="VARCHAR" property="imgUris" />
     <result column="video_uri" jdbcType="VARCHAR" property="videoUri" />
+    <result column="video_key" jdbcType="VARCHAR" property="videoKey" />
     <result column="visible" jdbcType="TINYINT" property="visible" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
@@ -19,7 +20,7 @@
   </resultMap>
   <sql id="Base_Column_List">
     id, title, is_content_empty, creator_id, topic_id, topic_name, is_top, `type`, img_uris, 
-    video_uri, visible, create_time, update_time, `status`
+    video_uri, video_key, visible, create_time, update_time, `status`
   </sql>
   <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
     select 
@@ -34,13 +35,13 @@
   <insert id="insert" parameterType="com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteDO">
     insert into t_note (id, title, is_content_empty, 
       creator_id, topic_id, topic_name, 
-      is_top, `type`, img_uris, video_uri, 
-      visible, create_time, update_time, 
+      is_top, `type`, img_uris, video_uri, video_key,
+      visible, create_time, update_time,
       `status`)
     values (#{id,jdbcType=BIGINT}, #{title,jdbcType=VARCHAR}, #{isContentEmpty,jdbcType=BIT}, 
       #{creatorId,jdbcType=BIGINT}, #{topicId,jdbcType=BIGINT}, #{topicName,jdbcType=VARCHAR}, 
-      #{isTop,jdbcType=BIT}, #{type,jdbcType=TINYINT}, #{imgUris,jdbcType=VARCHAR}, #{videoUri,jdbcType=VARCHAR}, 
-      #{visible,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}, 
+      #{isTop,jdbcType=BIT}, #{type,jdbcType=TINYINT}, #{imgUris,jdbcType=VARCHAR}, #{videoUri,jdbcType=VARCHAR}, #{videoKey,jdbcType=VARCHAR},
+      #{visible,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
       #{status,jdbcType=TINYINT})
   </insert>
   <insert id="insertSelective" parameterType="com.quanxiaoha.xiaohashu.note.biz.domain.dataobject.NoteDO">
@@ -75,6 +76,9 @@
       </if>
       <if test="videoUri != null">
         video_uri,
+      </if>
+      <if test="videoKey != null">
+        video_key,
       </if>
       <if test="visible != null">
         visible,
@@ -120,6 +124,9 @@
       <if test="videoUri != null">
         #{videoUri,jdbcType=VARCHAR},
       </if>
+      <if test="videoKey != null">
+        #{videoKey,jdbcType=VARCHAR},
+      </if>
       <if test="visible != null">
         #{visible,jdbcType=TINYINT},
       </if>
@@ -164,6 +171,9 @@
       <if test="videoUri != null">
         video_uri = #{videoUri,jdbcType=VARCHAR},
       </if>
+      <if test="videoKey != null">
+        video_key = #{videoKey,jdbcType=VARCHAR},
+      </if>
       <if test="visible != null">
         visible = #{visible,jdbcType=TINYINT},
       </if>
@@ -188,6 +198,7 @@
         `type` = #{type,jdbcType=TINYINT},
         img_uris = #{imgUris,jdbcType=VARCHAR},
         video_uri = #{videoUri,jdbcType=VARCHAR},
+        video_key = #{videoKey,jdbcType=VARCHAR},
         update_time = #{updateTime,jdbcType=TIMESTAMP}
     where id = #{id,jdbcType=BIGINT}
   </update>

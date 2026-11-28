@@ -30,6 +30,7 @@ import com.quanxiaoha.xiaohashu.note.biz.rpc.KeyValueRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.RelationRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.UserRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.service.NoteService;
+import com.quanxiaoha.xiaohashu.note.biz.util.VideoUrlBuilder;
 import com.quanxiaoha.xiaohashu.user.dto.resp.FindUserByIdRspDTO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -88,6 +89,9 @@ public class NoteServiceImpl implements NoteService {
     @Resource
     private RelationRpcService relationRpcService;
 
+    @Resource
+    private VideoUrlBuilder videoUrlBuilder;
+
     @Resource(name = "taskExecutor")
     private ThreadPoolTaskExecutor threadPoolTaskExecutor;
     @Resource
@@ -121,10 +125,13 @@ public class NoteServiceImpl implements NoteService {
         if(Objects.isNull(noteTypeEnum)) {
             throw new BizException(ResponseCodeEnum.NOTE_TYPE_ERROR);
         }
+        Long creatorId = LoginUserContextHolder.getUserId();
+
         // 笔记内容是否为空，默认值为 true，即空
          String imgUris =null;
         Boolean isContentEmpty =true;
         String videoUri =null;
+        String videoKey =null;
         switch (noteTypeEnum) {
             case IMAGE_TEXT :
                 List<String> imgUriList =publishNoteReqVO.getImgUris();
@@ -132,8 +139,8 @@ public class NoteServiceImpl implements NoteService {
                 imgUris = StringUtils.join(imgUriList,",");
                 break;
             case VIDEO:
-                videoUri =publishNoteReqVO.getVideoUri();
-                Preconditions.checkArgument(StringUtils.isNotBlank(videoUri),"笔记视频不能为空");
+                videoKey = publishNoteReqVO.getVideoKey();
+                validateVideoKey(videoKey, creatorId);
                 break;
             default:
                 break;
@@ -161,8 +168,6 @@ public class NoteServiceImpl implements NoteService {
             if(Objects.nonNull(topicId)){
                 topicName =topicDOMapper.selectNameByPrimaryKey(topicId);
             }
-            //发布者的用户id
-            Long creatorId = LoginUserContextHolder.getUserId();
             //构建笔记DO对象
             NoteDO noteDO = NoteDO.builder()
                     .id(Long.valueOf(snowflakeIdId))
@@ -179,6 +184,7 @@ public class NoteServiceImpl implements NoteService {
                     .status(NoteStatusEnum.NORMAL.getCode())
                     .isTop(Boolean.FALSE)
                     .videoUri(videoUri)
+                    .videoKey(videoKey)
                     .contentUuid(contentUuid)
                     .build();
            try{
@@ -299,7 +305,7 @@ public class NoteServiceImpl implements NoteService {
                             .creatorId(noteDO.getCreatorId())
                             .creatorName(findUserByIdRspDTO.getNickName())
                             .avatar(findUserByIdRspDTO.getAvatar())
-                            .videoUri(noteDO.getVideoUri())
+                            .videoUri(videoUrlBuilder.build(noteDO.getVideoKey(), noteDO.getVideoUri()))
                             .updateTime(noteDO.getUpdateTime())
                             .visible(noteDO.getVisible())
                             .build();
@@ -343,8 +349,11 @@ public class NoteServiceImpl implements NoteService {
             throw new BizException(ResponseCodeEnum.NOTE_TYPE_ERROR);
         }
 
+        Long currUserId = LoginUserContextHolder.getUserId();
+
         String imgUris = null;
         String videoUri = null;
+        String videoKey = null;
         switch (noteTypeEnum) {
             case IMAGE_TEXT: // 图文笔记
                 List<String> imgUriList = updateNoteReqVO.getImgUris();
@@ -356,16 +365,13 @@ public class NoteServiceImpl implements NoteService {
                 imgUris = StringUtils.join(imgUriList, ",");
                 break;
             case VIDEO: // 视频笔记
-                videoUri = updateNoteReqVO.getVideoUri();
-                // 校验视频链接是否为空
-                Preconditions.checkArgument(StringUtils.isNotBlank(videoUri), "笔记视频不能为空");
+                videoKey = updateNoteReqVO.getVideoKey();
+                validateVideoKey(videoKey, currUserId);
                 break;
             default:
                 break;
         }
 
-        // 当前登录用户 ID
-        Long currUserId = LoginUserContextHolder.getUserId();
         NoteDO selectNoteDO = noteDOMapper.selectByPrimaryKey(noteId);
 
         // 笔记不存在
@@ -406,6 +412,7 @@ public class NoteServiceImpl implements NoteService {
                 .type(type)
                 .updateTime(LocalDateTime.now())
                 .videoUri(videoUri)
+                .videoKey(videoKey)
                 .build();
 
         noteDOMapper.updateByPrimaryKey(noteDO);
@@ -679,7 +686,7 @@ public class NoteServiceImpl implements NoteService {
                             .type(note.getType())
                             .title(note.getTitle())
                             .cover(firstImage(note))
-                            .videoUri(note.getVideoUri())
+                            .videoUri(videoUrlBuilder.build(note.getVideoKey(), note.getVideoUri()))
                             .creator(FindNoteFeedRspVO.Creator.builder()
                                     .id(note.getCreatorId())
                                     .nickName(creatorName)
@@ -843,6 +850,15 @@ public class NoteServiceImpl implements NoteService {
         } else {
             sendTask.run();
         }
+    }
+
+    private void validateVideoKey(String videoKey, Long userId) {
+        Preconditions.checkArgument(Objects.nonNull(userId), "请先登录");
+        Preconditions.checkArgument(StringUtils.isNotBlank(videoKey), "请先上传视频");
+        Preconditions.checkArgument(!videoKey.contains(".."), "视频地址不合法");
+
+        String prefix = "video/" + userId + "/";
+        Preconditions.checkArgument(videoKey.startsWith(prefix), "视频不属于当前用户");
     }
 
     private FindNoteDetailRspVO enrichNoteDetail(FindNoteDetailRspVO findNoteDetailRspVO, Long userId) {

@@ -72,6 +72,7 @@ export type PublishNoteRequest = {
   type: NoteType;
   imgUris?: string[];
   videoUri?: string;
+  videoKey?: string;
   title?: string;
   content?: string;
   topicId?: number;

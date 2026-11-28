@@ -2,7 +2,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { resetMockData } from "./data";
 import { handlers } from "./handlers";
-import { MOCK_IMAGE_URI } from "./upload";
+import { MOCK_IMAGE_URI, MOCK_VIDEO_KEY, MOCK_VIDEO_URI } from "./upload";
 
 const server = setupServer(...handlers);
 
@@ -38,6 +38,19 @@ async function uploadWithType(contentType: string): Promise<Envelope<string>> {
   });
 
   return (await response.json()) as Envelope<string>;
+}
+
+async function uploadVideoWithType(
+  contentType: string,
+): Promise<Envelope<{ videoKey: string }>> {
+  const response = await fetch("http://localhost/api/file/upload/video", {
+    method: "POST",
+    headers: { "X-File-Type": contentType },
+  });
+
+  return (await response.json()) as Envelope<{
+    videoKey: string;
+  }>;
 }
 
 type DetailPayload = Envelope<{
@@ -154,11 +167,17 @@ describe("mock handlers", () => {
     expect(bad.message).toBe("验证码错误");
   });
 
-  test("returns a playable video URL for video uploads", async () => {
-    const uploaded = await uploadWithType("video/mp4");
+  test("returns a video key for video uploads", async () => {
+    const uploaded = await uploadVideoWithType("video/mp4");
 
     expect(uploaded.success).toBe(true);
-    expect(uploaded.data).toMatch(/\.mp4($|\?)/);
+    expect(uploaded.data.videoKey).toBe(MOCK_VIDEO_KEY);
+  });
+
+  test("rejects non-video uploads on the video endpoint", async () => {
+    const uploaded = await uploadVideoWithType("image/png");
+
+    expect(uploaded.success).toBe(false);
   });
 
   test("keeps image uploads on the image asset", async () => {
@@ -168,12 +187,12 @@ describe("mock handlers", () => {
     expect(uploaded.data).toBe(MOCK_IMAGE_URI);
   });
 
-  test("publishes a video and returns it from note detail", async () => {
-    const uploaded = await uploadWithType("video/mp4");
+  test("publishes a video key and returns a playable detail URL", async () => {
+    const uploaded = await uploadVideoWithType("video/mp4");
 
     const published = await api<Envelope<number>>("/note/publish", {
       type: 1,
-      videoUri: uploaded.data,
+      videoKey: uploaded.data.videoKey,
       title: "视频笔记",
       content: "",
     });
@@ -183,7 +202,7 @@ describe("mock handlers", () => {
     });
 
     expect(detail.data.type).toBe(1);
-    expect(detail.data.videoUri).toBe(uploaded.data);
+    expect(detail.data.videoUri).toBe(MOCK_VIDEO_URI);
   });
 
   test("returns the current mock user", async () => {

@@ -8,3 +8,7 @@ spring:
 mybatis:
   # MyBatis xml 配置文件路径
   mapper-locations: classpath:/mapper/**/*.xml
+
+media:
+  # 播放地址前缀。默认走同源 /media 代理；接 CDN 时改成 CDN 域名
+  public-base-url: ${MEDIA_PUBLIC_BASE_URL:/media/}

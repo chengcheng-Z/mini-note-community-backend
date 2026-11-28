@@ -1,6 +1,7 @@
 package com.quanxiaoha.xiaohashu.oss.biz.controller;
 
 import com.quanxiaoha.framework.common.response.Response;
+import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoUploadRspVO;
 import com.quanxiaoha.xiaohashu.oss.biz.service.FileService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -22,5 +23,10 @@ public class FileController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Response<?> uploadFile(@RequestPart(value = "file") MultipartFile file) {
         return fileService.uploadFile(file);
+    }
+
+    @PostMapping(value = "/upload/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Response<VideoUploadRspVO> uploadVideo(@RequestPart(value = "file") MultipartFile file) {
+        return fileService.uploadVideo(file);
     }
 }

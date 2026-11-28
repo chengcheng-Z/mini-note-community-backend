@@ -12,18 +12,21 @@ import {
   test,
   vi,
 } from "vitest";
-import { uploadFile } from "@/api/files";
+import { uploadVideo } from "@/api/files";
 import { TOKEN_KEY } from "@/api/session";
 import App from "@/App";
 import AuthProvider from "@/auth/AuthProvider";
 import { resetMockData } from "@/mocks/data";
 import { handlers } from "@/mocks/handlers";
-import { MOCK_VIDEO_URI } from "@/mocks/upload";
+import { MOCK_VIDEO_KEY, MOCK_VIDEO_URI } from "@/mocks/upload";
 
-vi.mock("@/api/files", () => ({ uploadFile: vi.fn() }));
+vi.mock("@/api/files", () => ({
+  uploadFile: vi.fn(),
+  uploadVideo: vi.fn(),
+}));
 
 const server = setupServer(...handlers);
-const uploadMock = vi.mocked(uploadFile);
+const uploadMock = vi.mocked(uploadVideo);
 
 function renderPublish() {
   localStorage.setItem(TOKEN_KEY, "mock-token");
@@ -55,7 +58,9 @@ describe("video flow", () => {
   beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
   beforeEach(() => {
     uploadMock.mockReset();
-    uploadMock.mockResolvedValue(MOCK_VIDEO_URI);
+    uploadMock.mockResolvedValue({
+      videoKey: MOCK_VIDEO_KEY,
+    });
   });
   afterEach(() => {
     server.resetHandlers();

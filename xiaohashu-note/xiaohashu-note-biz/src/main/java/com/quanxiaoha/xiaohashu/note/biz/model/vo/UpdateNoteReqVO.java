@@ -30,6 +30,8 @@ public class UpdateNoteReqVO {
 
     private String videoUri;
 
+    private String videoKey;
+
     private String title;
 
     private String content;

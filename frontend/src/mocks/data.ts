@@ -309,7 +309,8 @@ export function publishNote(payload: PublishNoteRequest): number {
     type: payload.type,
     title: payload.title?.trim() || "未命名笔记",
     cover,
-    videoUri: payload.videoUri,
+    videoUri:
+      payload.videoUri ?? (payload.videoKey ? VIDEO_URIS[0] : undefined),
     videoDuration: payload.type === 1 ? 20 : undefined,
     creator: {
       id: ME.id,

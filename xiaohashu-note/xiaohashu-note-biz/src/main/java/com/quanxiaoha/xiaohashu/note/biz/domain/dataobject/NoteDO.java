@@ -32,6 +32,8 @@ public class NoteDO {
 
     private String videoUri;
 
+    private String videoKey;
+
     private Integer visible;
 
     private LocalDateTime createTime;

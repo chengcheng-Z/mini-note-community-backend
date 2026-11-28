@@ -13,7 +13,7 @@ import {
   setFollowing,
   setLiked,
 } from "./data";
-import { mockUploadUrl } from "./upload";
+import { mockUploadUrl, mockVideoUploadResponse } from "./upload";
 
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 
@@ -183,4 +183,12 @@ export const handlers = [
   http.post("*/api/file/upload", ({ request }) =>
     ok(mockUploadUrl(request.headers.get("x-file-type") ?? "")),
   ),
+
+  http.post("*/api/file/upload/video", ({ request }) => {
+    const result = mockVideoUploadResponse(
+      request.headers.get("x-file-type") ?? "",
+    );
+
+    return result ? ok(result) : fail("仅支持视频文件", "MOCK-UPLOAD-400");
+  }),
 ];

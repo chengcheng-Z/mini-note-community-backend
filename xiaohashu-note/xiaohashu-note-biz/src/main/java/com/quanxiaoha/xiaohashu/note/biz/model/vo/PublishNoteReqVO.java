@@ -27,6 +27,8 @@ public class PublishNoteReqVO {
 
     private String videoUri;
 
+    private String videoKey;
+
     private String title;
 
     private String content;

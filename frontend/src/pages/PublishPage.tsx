@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
-import { uploadFile } from "@/api/files";
+import { uploadFile, uploadVideo } from "@/api/files";
 import { publishNote } from "@/api/notes";
 import type { PublishNoteRequest } from "@/api/types";
 import { useToast } from "@/components/toast/ToastContext";
@@ -16,6 +16,7 @@ type UploadItem = {
   file: File;
   previewUrl: string;
   url?: string;
+  videoKey?: string;
   progress: number;
   status: UploadStatus;
   error?: string;
@@ -73,9 +74,21 @@ export default function PublishPage() {
 
   async function startUpload(item: UploadItem) {
     try {
-      const url = await uploadFile(item.file, (progress) => {
+      const onProgress = (progress: number) => {
         updateItem(item.id, { progress });
-      });
+      };
+
+      if (mode === "video") {
+        const result = await uploadVideo(item.file, onProgress);
+        updateItem(item.id, {
+          videoKey: result.videoKey,
+          progress: 100,
+          status: "done",
+        });
+        return;
+      }
+
+      const url = await uploadFile(item.file, onProgress);
       updateItem(item.id, { url, progress: 100, status: "done" });
     } catch (err) {
       updateItem(item.id, {
@@ -195,14 +208,24 @@ export default function PublishPage() {
       return;
     }
 
-    const uris = items
-      .map((item) => item.url)
-      .filter((url): url is string => Boolean(url));
+    const videoKey = items[0]?.videoKey;
+
+    if (mode === "video" && !videoKey) {
+      setError("视频上传未完成，请重试");
+      return;
+    }
 
     const payload: PublishNoteRequest =
       mode === "image"
-        ? { type: 0, imgUris: uris, title, content }
-        : { type: 1, videoUri: uris[0], title, content };
+        ? {
+            type: 0,
+            imgUris: items
+              .map((item) => item.url)
+              .filter((url): url is string => Boolean(url)),
+            title,
+            content,
+          }
+        : { type: 1, videoKey, title, content };
 
     setSubmitting(true);
 

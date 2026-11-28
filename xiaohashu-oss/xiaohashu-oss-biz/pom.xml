@@ -32,6 +32,13 @@
             <artifactId>xiaoha-spring-boot-starter-biz-operationlog</artifactId>
         </dependency>
 
+        <!-- 上下文组件 -->
+        <dependency>
+            <groupId>com.quanxiaoha</groupId>
+            <artifactId>xiaoha-spring-boot-starter-biz-context</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+
         <!-- Jackson 组件 -->
         <dependency>
             <groupId>com.quanxiaoha</groupId>

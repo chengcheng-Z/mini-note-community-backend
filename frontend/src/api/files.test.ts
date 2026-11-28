@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { TOKEN_KEY } from "./session";
-import { uploadFile } from "./files";
+import { uploadFile, uploadVideo } from "./files";
 
 type ProgressHandler = (event: {
   lengthComputable: boolean;
@@ -11,7 +11,10 @@ type ProgressHandler = (event: {
 const uploadListeners: Record<string, ProgressHandler> = {};
 const listeners: Record<string, () => void> = {};
 const headers: Record<string, string> = {};
-let payload = { success: true, data: "https://cdn/uploaded.png" };
+let payload: { success: boolean; data: unknown } = {
+  success: true,
+  data: "https://cdn/uploaded.png",
+};
 let status = 200;
 
 class FakeXhr {
@@ -68,6 +71,20 @@ describe("uploadFile", () => {
     expect(url).toBe("https://cdn/uploaded.png");
     expect(headers.Authorization).toBe("Bearer token-1");
     expect(onProgress).toHaveBeenCalledWith(50);
+  });
+
+  test("uploads a video and returns its key", async () => {
+    payload = {
+      success: true,
+      data: { videoKey: "video/1/a.mp4" },
+    };
+
+    const result = await uploadVideo(
+      new File(["video"], "a.mp4", { type: "video/mp4" }),
+    );
+
+    expect(result.videoKey).toBe("video/1/a.mp4");
+    expect(headers["X-File-Type"]).toBe("video/mp4");
   });
 
   test("rejects when the server returns success false", async () => {

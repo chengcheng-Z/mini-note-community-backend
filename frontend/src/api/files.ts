@@ -4,13 +4,18 @@ import type { ResponseEnvelope } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "/api";
 
-export function uploadFile(
+export type VideoUploadResult = {
+  videoKey: string;
+};
+
+function upload<T>(
+  endpoint: string,
   file: File,
   onProgress?: (percent: number) => void,
-): Promise<string> {
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_BASE}/file/upload`);
+    xhr.open("POST", `${API_BASE}${endpoint}`);
 
     const token = getToken();
 
@@ -38,10 +43,10 @@ export function uploadFile(
 
       try {
         const payload = JSON.parse(xhr.responseText) as ResponseEnvelope<
-          string | null
+          T | null
         >;
 
-        if (!payload.success || !payload.data) {
+        if (!payload.success || payload.data === null || payload.data === undefined) {
           reject(new ApiError(payload.message ?? "上传失败"));
           return;
         }
@@ -60,4 +65,18 @@ export function uploadFile(
     formData.append("file", file);
     xhr.send(formData);
   });
+}
+
+export function uploadFile(
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<string> {
+  return upload<string>("/file/upload", file, onProgress);
+}
+
+export function uploadVideo(
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<VideoUploadResult> {
+  return upload<VideoUploadResult>("/file/upload/video", file, onProgress);
 }
