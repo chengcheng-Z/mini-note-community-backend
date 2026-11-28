@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { fetchVideoPlay } from "@/api/files";
 import type { NoteFeedItem } from "@/api/types";
 import { formatCount, formatDuration } from "@/lib/format";
 import { pageLoaders } from "@/routes/pages";
@@ -21,21 +22,31 @@ function HeartIcon() {
   );
 }
 
-function VideoPreview({ src, poster }: { src: string; poster: string }) {
+function VideoPreview({
+  src,
+  videoKey,
+  poster,
+}: {
+  src?: string;
+  videoKey?: string;
+  poster?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playUrl, setPlayUrl] = useState<string | undefined>(src);
+  const [visible, setVisible] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const video = videoRef.current;
+    setPlayUrl(src);
+    setFailed(false);
+  }, [src]);
 
-    if (!video || typeof IntersectionObserver === "undefined") {
-      return;
-    }
+  useEffect(() => {
+    const container = containerRef.current;
 
-    const reducedMotion = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (reducedMotion) {
+    if (!container || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
       return;
     }
 
@@ -43,35 +54,87 @@ function VideoPreview({ src, poster }: { src: string; poster: string }) {
       (entries) => {
         const entry = entries[0];
 
-        if (!entry) {
-          return;
-        }
-
-        if (entry.isIntersecting) {
-          void video.play().catch(() => undefined);
-        } else {
-          video.pause();
+        if (entry) {
+          setVisible(entry.isIntersecting);
         }
       },
       { threshold: 0.5 },
     );
 
-    observer.observe(video);
+    observer.observe(container);
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!visible || playUrl || !videoKey || failed) {
+      return;
+    }
+
+    let cancelled = false;
+
+    fetchVideoPlay(videoKey)
+      .then((info) => {
+        if (cancelled) {
+          return;
+        }
+
+        if (info.playUrl) {
+          setPlayUrl(info.playUrl);
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, playUrl, videoKey, failed]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
+    const reducedMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (visible && !reducedMotion) {
+      void video.play().catch(() => undefined);
+    } else {
+      try {
+        video.pause();
+      } catch {
+        // jsdom 等环境未实现媒体播放
+      }
+    }
+  }, [visible, playUrl]);
+
   return (
-    <video
-      ref={videoRef}
-      data-testid="note-video"
-      className={styles.media}
-      src={src}
-      poster={poster}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-    />
+    <div ref={containerRef} className={styles.videoWrap}>
+      {playUrl ? (
+        <video
+          ref={videoRef}
+          data-testid="note-video"
+          className={styles.media}
+          src={playUrl}
+          poster={poster}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+        />
+      ) : (
+        <div className={styles.videoFallback} aria-label="视频" />
+      )}
+    </div>
   );
 }
 
@@ -96,8 +159,12 @@ export default function NoteCard({
         onFocus={() => void pageLoaders.noteDetail()}
       >
         <div className={styles.coverWrap}>
-          {note.type === 1 && note.videoUri ? (
-            <VideoPreview src={note.videoUri} poster={note.cover} />
+          {note.type === 1 && (note.videoUri || note.videoKey) ? (
+            <VideoPreview
+              src={note.videoUri ?? undefined}
+              videoKey={note.videoKey ?? undefined}
+              poster={note.videoCover ?? note.cover}
+            />
           ) : (
             <img
               className={styles.media}

@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * @description: 视频媒资 RPC
  **/
-@FeignClient(name = ApiConstants.SERVICE_NAME)
+@FeignClient(name = ApiConstants.SERVICE_NAME, contextId = "ossVideoFeignApi")
 public interface VideoFeignApi {
 
     String PREFIX = "/file/video";

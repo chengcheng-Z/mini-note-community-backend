@@ -3,6 +3,7 @@ package com.quanxiaoha.xiaohashu.gateway.filter;
 
 import cn.dev33.satoken.stp.StpUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.annotation.Order;
@@ -26,12 +27,29 @@ public class AddUserId2HeaderFilter implements GlobalFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         log.info("==================> TokenConvertFilter");
-        Long userId =null;
-        try{
-            userId = StpUtil.getLoginIdAsLong();
-        }catch (Exception e){
-             return chain.filter(exchange);
+        Long userId = null;
+        String authorization = exchange.getRequest().getHeaders().getFirst("Authorization");
+
+        if (StringUtils.isNotBlank(authorization)) {
+            String token = StringUtils.removeStartIgnoreCase(authorization, "Bearer ").trim();
+            try {
+                Object loginId = StpUtil.getLoginIdByToken(token);
+                if (loginId != null) {
+                    userId = Long.valueOf(loginId.toString());
+                }
+            } catch (Exception e) {
+                log.debug("解析 token 失败", e);
+            }
         }
+
+        if (userId == null) {
+            try {
+                userId = StpUtil.getLoginIdAsLong();
+            } catch (Exception e) {
+                return chain.filter(exchange);
+            }
+        }
+
         log.info("## 当前登录的用户 ID: {}", userId);
 
         Long finalUserId = userId;

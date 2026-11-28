@@ -60,6 +60,28 @@ video.media {
   object-fit: cover;
 }
 
+.videoWrap {
+  position: relative;
+}
+
+.videoFallback {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: linear-gradient(135deg, #2f2f33, #52525b 55%, #27272a);
+}
+
+.videoFallback::after {
+  content: "视频";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: var(--text-sm);
+}
+
 .card:hover .media {
   transform: scale(1.04);
 }

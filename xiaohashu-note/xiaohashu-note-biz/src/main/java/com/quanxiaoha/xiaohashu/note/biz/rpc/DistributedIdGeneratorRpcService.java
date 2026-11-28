@@ -13,16 +13,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class DistributedIdGeneratorRpcService {
 
+    private static final String BIZ_TAG_XIAOHASHU_ID = "leaf-segment-xiaohashu-id";
+
     @Resource
     private DistributedIdGeneratorFeignApi distributedIdGeneratorFeignApi;
 
     /**
-     * 生成雪花算法 ID
+     * 生成笔记 ID（使用 Leaf Segment）
      *
      * @return
      */
     public String getSnowflakeId() {
-        return distributedIdGeneratorFeignApi.getSnowflakeId("test");
+        return distributedIdGeneratorFeignApi.getSegmentId(BIZ_TAG_XIAOHASHU_ID);
     }
 
 }

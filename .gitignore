@@ -51,3 +51,10 @@ nul
 frontend/chrome*
 frontend/debug-mock*
 frontend/dom.html
+
+### Local runtime data ###
+.local/
+
+### Redis dump ###
+dump.rdb
+*.rdb
