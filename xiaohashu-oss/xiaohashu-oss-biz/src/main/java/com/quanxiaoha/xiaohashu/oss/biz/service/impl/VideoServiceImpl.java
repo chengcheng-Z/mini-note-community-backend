@@ -13,6 +13,7 @@ import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VodCallbackReqVO;
 import com.quanxiaoha.xiaohashu.oss.biz.service.VideoService;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.VideoStorageStrategy;
 import com.quanxiaoha.xiaohashu.oss.biz.util.VideoKeyGenerator;
+import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VideoStatusSnapshot;
 import com.quanxiaoha.xiaohashu.oss.dto.VideoAssetDTO;
 import org.springframework.stereotype.Service;
 
@@ -89,16 +90,45 @@ public class VideoServiceImpl implements VideoService {
     public VideoStatusRspVO getStatus(String videoKey) {
         VideoAssetDO asset = loadAsset(videoKey);
         VideoStatusEnum status = VideoStatusEnum.fromCode(asset.getStatus());
+
+        if (status != VideoStatusEnum.READY && status != VideoStatusEnum.FAILED) {
+            VideoStatusSnapshot snapshot = videoStorageStrategy.refreshStatus(toContext(asset));
+
+            if (snapshot != null && snapshot.getStatus() != null) {
+                videoAssetDOMapper.updateByVideoKeySelective(VideoAssetDO.builder()
+                        .videoKey(videoKey)
+                        .status(snapshot.getStatus().getCode())
+                        .duration(snapshot.getDuration())
+                        .coverUrl(snapshot.getCoverUrl())
+                        .updateTime(LocalDateTime.now())
+                        .build());
+
+                asset.setStatus(snapshot.getStatus().getCode());
+
+                if (snapshot.getDuration() != null) {
+                    asset.setDuration(snapshot.getDuration());
+                }
+
+                if (snapshot.getCoverUrl() != null) {
+                    asset.setCoverUrl(snapshot.getCoverUrl());
+                }
+
+                status = snapshot.getStatus();
+            }
+        }
+
         return toStatusVO(asset.getVideoKey(), status, asset.getDuration(), asset.getCoverUrl());
     }
 
     @Override
     public VideoPlayRspVO getPlayInfo(String videoKey) {
         VideoAssetDO asset = loadAsset(videoKey);
-        VideoStatusEnum status = VideoStatusEnum.fromCode(asset.getStatus());
-        if (status != VideoStatusEnum.READY) {
+        VideoStatusRspVO status = getStatus(videoKey);
+
+        if (status.getStatus() != VideoStatusEnum.READY) {
             throw new IllegalStateException("视频尚未就绪");
         }
+
         return videoStorageStrategy.getPlayInfo(toContext(asset));
     }
 

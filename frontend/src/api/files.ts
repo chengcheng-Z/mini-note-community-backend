@@ -1,4 +1,4 @@
-import { ApiError, post, UNAUTHORIZED_EVENT } from "./client";
+import { ApiError, post, request, UNAUTHORIZED_EVENT } from "./client";
 import { clearToken, getToken } from "./session";
 import type { ResponseEnvelope } from "./types";
 
@@ -134,6 +134,37 @@ export function fetchVideoPlay(videoKey: string): Promise<VideoPlayInfo> {
   return post<VideoPlayInfo>("/file/video/play", { videoKey });
 }
 
+export function getVideoStatus(videoKey: string): Promise<VideoStatus> {
+  return request<VideoStatus>(
+    `/file/video/status?videoKey=${encodeURIComponent(videoKey)}`,
+    { method: "GET" },
+  );
+}
+
+async function waitForVideoReady(videoKey: string): Promise<void> {
+  const deadline = Date.now() + 5 * 60 * 1000;
+  let lastStatus: string | undefined;
+
+  while (Date.now() < deadline) {
+    const result = await getVideoStatus(videoKey);
+    lastStatus = result.status;
+
+    if (lastStatus === "READY") {
+      return;
+    }
+
+    if (lastStatus === "FAILED") {
+      throw new ApiError("视频转码失败，请重新上传");
+    }
+
+    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+  }
+
+  throw new ApiError(
+    `视频转码超时${lastStatus ? `（${lastStatus}）` : ""}，请稍后重试`,
+  );
+}
+
 function videoFingerprint(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
@@ -257,6 +288,7 @@ export async function uploadVideo(
   if (ticket.uploadMode === "VOD_AUTH") {
     await uploadToVod(ticket, file, fingerprint, onProgress);
     await completeVideoUpload({ videoKey: ticket.videoKey, uploadId: ticket.uploadId });
+    await waitForVideoReady(ticket.videoKey);
     return { videoKey: ticket.videoKey };
   }
 
