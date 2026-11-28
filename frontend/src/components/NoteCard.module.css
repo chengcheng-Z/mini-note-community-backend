@@ -28,8 +28,8 @@
 .coverWrap {
   position: relative;
   overflow: hidden;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
+  background: #000000;
+  border-radius: 14px;
 }
 
 .coverWrap::after {
@@ -46,6 +46,17 @@
   opacity: 1;
 }
 
+.videoCover::after {
+  opacity: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.22) 0%,
+    transparent 26%,
+    transparent 66%,
+    rgba(0, 0, 0, 0.58) 100%
+  );
+}
+
 .media {
   display: block;
   width: 100%;
@@ -56,19 +67,38 @@
 }
 
 video.media {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 9 / 16;
   object-fit: cover;
 }
 
 .videoWrap {
   position: relative;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .videoFallback {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 4;
-  background: linear-gradient(135deg, #2f2f33, #52525b 55%, #27272a);
+  aspect-ratio: 9 / 16;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.16), transparent 32%),
+    linear-gradient(160deg, #1b1b1f 0%, #3a3a42 55%, #141417 100%);
+}
+
+.playBadge {
+  position: absolute;
+  z-index: 2;
+  bottom: 10px;
+  left: 10px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-content: center;
+  background: rgba(0, 0, 0, 0.42);
+  border-radius: 50%;
+  color: #ffffff;
+  backdrop-filter: blur(8px);
 }
 
 .videoFallback::after {

@@ -1,61 +1,96 @@
+.wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: #000000;
+  border-radius: 18px;
+}
+
+.wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.38) 0%,
+    transparent 16%,
+    transparent 72%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+  pointer-events: none;
+}
+
 .video {
   display: block;
   width: 100%;
-  max-height: 70dvh;
+  height: auto;
+  max-height: 76dvh;
   background: #000000;
-  border-radius: var(--radius-card);
+  object-fit: contain;
 }
 
 .error {
   display: grid;
-  min-height: 240px;
+  min-height: 320px;
   place-content: center;
   justify-items: center;
   gap: var(--space-3);
-  background: var(--color-surface-2);
-  border-radius: var(--radius-card);
-  color: var(--color-text-secondary);
+  background: #0b0b0b;
+  border-radius: 18px;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .error button {
   padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  color: var(--color-text);
+  color: #ffffff;
 }
 
 .loading {
   display: grid;
-  min-height: 240px;
+  min-height: 320px;
   place-content: center;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-card);
-  color: var(--color-text-secondary);
-}
-
-.wrap {
-  display: grid;
-  gap: var(--space-2);
+  background: #0b0b0b;
+  border-radius: 18px;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .qualities {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.38);
+  border-radius: 999px;
+  backdrop-filter: blur(12px);
 }
 
 .quality {
   padding: 4px 10px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
+  background: transparent;
+  border: none;
   border-radius: 999px;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.quality:hover {
+  color: #ffffff;
 }
 
 .qualityActive {
-  border-color: var(--color-brand);
-  color: var(--color-text);
+  background: #ffffff;
+  color: #111111;
   font-weight: 700;
 }

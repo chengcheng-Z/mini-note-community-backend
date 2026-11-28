@@ -134,6 +134,11 @@ function VideoPreview({
       ) : (
         <div className={styles.videoFallback} aria-label="视频" />
       )}
+      <span className={styles.playBadge} aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <path d="M8 5.2v13.6a1 1 0 0 0 1.53.85l10.4-6.8a1 1 0 0 0 0-1.7L9.53 4.35A1 1 0 0 0 8 5.2Z" />
+        </svg>
+      </span>
     </div>
   );
 }
@@ -146,6 +151,7 @@ export default function NoteCard({
   index?: number;
 }) {
   const duration = formatDuration(note.videoDuration);
+  const isVideo = note.type === 1 && Boolean(note.videoUri || note.videoKey);
 
   return (
     <article
@@ -158,8 +164,12 @@ export default function NoteCard({
         onMouseEnter={() => void pageLoaders.noteDetail()}
         onFocus={() => void pageLoaders.noteDetail()}
       >
-        <div className={styles.coverWrap}>
-          {note.type === 1 && (note.videoUri || note.videoKey) ? (
+        <div
+          className={
+            isVideo ? `${styles.coverWrap} ${styles.videoCover}` : styles.coverWrap
+          }
+        >
+          {isVideo ? (
             <VideoPreview
               src={note.videoUri ?? undefined}
               videoKey={note.videoKey ?? undefined}

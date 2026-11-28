@@ -53,30 +53,35 @@
   display: grid;
   min-height: 40dvh;
   place-content: center;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-card);
-  color: var(--color-text-secondary);
+  background: #0b0b0b;
+  border-radius: 18px;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .layout {
   display: grid;
-  overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  align-items: start;
+  gap: var(--space-5);
+  overflow: visible;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .media {
   display: grid;
   min-width: 0;
+  overflow: hidden;
   place-items: center;
   background: #000000;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
 }
 
 .media > div,
 .media > video {
-  border-radius: 0;
+  border-radius: inherit;
 }
 
 .panel {
@@ -85,6 +90,8 @@
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-6);
+  background: var(--color-surface);
+  border-radius: 18px;
 }
 
 .authorRow {
@@ -221,12 +228,15 @@
 
   .media {
     overflow: hidden;
-    border-radius: var(--radius-lg);
+    border-radius: 16px;
+    box-shadow: none;
   }
 
   .panel {
     gap: var(--space-3);
     padding: var(--space-4) 0 0;
+    background: transparent;
+    border-radius: 0;
   }
 
   .title {
