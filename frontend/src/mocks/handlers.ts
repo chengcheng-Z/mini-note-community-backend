@@ -13,6 +13,7 @@ import {
   setFollowing,
   setLiked,
 } from "./data";
+import { mockUploadUrl } from "./upload";
 
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 
@@ -179,7 +180,7 @@ export const handlers = [
     );
   }),
 
-  http.post("*/api/file/upload", () =>
-    ok("/seed/cover-4.jpg"),
+  http.post("*/api/file/upload", ({ request }) =>
+    ok(mockUploadUrl(request.headers.get("x-file-type") ?? "")),
   ),
 ];

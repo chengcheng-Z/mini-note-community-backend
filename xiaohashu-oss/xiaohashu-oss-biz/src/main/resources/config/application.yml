@@ -4,6 +4,10 @@ server:
 spring:
   profiles:
     active: dev
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
 
 storage:
   type: aliyun

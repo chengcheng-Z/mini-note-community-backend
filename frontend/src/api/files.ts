@@ -18,6 +18,10 @@ export function uploadFile(
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     }
 
+    if (file.type) {
+      xhr.setRequestHeader("X-File-Type", file.type);
+    }
+
     xhr.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
         onProgress?.(Math.round((event.loaded / event.total) * 100));

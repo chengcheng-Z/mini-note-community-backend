@@ -1,6 +1,7 @@
 package com.quanxiaoha.xiaohashu.oss.biz.strategy.impl;
 
 import com.aliyun.oss.OSS;
+import com.aliyun.oss.model.ObjectMetadata;
 import com.quanxiaoha.xiaohashu.oss.biz.config.AliyunOSSProperties;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.FileStrategy;
 import jakarta.annotation.Resource;
@@ -8,7 +9,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.UUID;
 
 /**
@@ -50,8 +51,14 @@ public class AliyunOSSFileStrategy implements FileStrategy  {
 
         log.info("==> 开始上传文件至阿里云 OSS, ObjectName: {}", objectName);
 
-        // 上传文件至阿里云 OSS
-        ossClient.putObject(bucketName, objectName, new ByteArrayInputStream(file.getInputStream().readAllBytes()));
+        // 上传文件至阿里云 OSS（流式上传，避免大视频占满内存）
+        ObjectMetadata metadata = new ObjectMetadata();
+        metadata.setContentType(file.getContentType());
+        metadata.setContentLength(file.getSize());
+
+        try (InputStream inputStream = file.getInputStream()) {
+            ossClient.putObject(bucketName, objectName, inputStream, metadata);
+        }
 
         // 返回文件的访问链接
         String url = String.format("https://%s.%s/%s", bucketName, aliyunOSSProperties.getEndpoint(), objectName);

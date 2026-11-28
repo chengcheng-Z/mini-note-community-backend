@@ -2,8 +2,10 @@
 # minio (上传图片需要，需配置成自己的地址)
 #=================================================================
 storage:
+  type: minio
   minio:
-       endpoint: http://127.0.0.1:9090
+       endpoint: ${STORAGE_MINIO_ENDPOINT:http://127.0.0.1:9000}
+       public-endpoint: ${STORAGE_MINIO_PUBLIC_ENDPOINT:http://127.0.0.1:9000}
        accessKey: root
        secretKey: 20060417a
   aliyun-oss:

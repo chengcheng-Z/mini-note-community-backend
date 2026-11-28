@@ -5,6 +5,7 @@ import com.quanxiaoha.xiaohashu.oss.biz.service.FileService;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.FileStrategy;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -14,12 +15,19 @@ public class FileServiceImpl implements FileService {
 
     @Resource
     private FileStrategy fileStrategy;
+
+    @Value("${storage.type:minio}")
+    private String storageType;
+
     private static final String MINIOBUCKET_NAME = "xiaohashu";
     private static final String ALIYUNBUCKET_NAME = "xiaohashu-cheng";
+
     @Override
     public Response<?> uploadFile(MultipartFile file) {
-        // 上传文件
-        String url = fileStrategy.uploadFile(file, MINIOBUCKET_NAME);
+        String bucketName = "aliyun".equalsIgnoreCase(storageType)
+                ? ALIYUNBUCKET_NAME
+                : MINIOBUCKET_NAME;
+        String url = fileStrategy.uploadFile(file, bucketName);
         return Response.success(url);
     }
 }

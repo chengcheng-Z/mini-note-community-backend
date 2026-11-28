@@ -2,6 +2,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { resetMockData } from "./data";
 import { handlers } from "./handlers";
+import { MOCK_IMAGE_URI } from "./upload";
 
 const server = setupServer(...handlers);
 
@@ -30,13 +31,26 @@ type FeedPayload = Envelope<
   totalPage: number;
 };
 
+async function uploadWithType(contentType: string): Promise<Envelope<string>> {
+  const response = await fetch("http://localhost/api/file/upload", {
+    method: "POST",
+    headers: { "X-File-Type": contentType },
+  });
+
+  return (await response.json()) as Envelope<string>;
+}
+
 type DetailPayload = Envelope<{
   id: number;
+  type: 0 | 1;
   content: string;
   creatorId: number;
   liked: boolean;
   likeCount: number;
+  videoUri?: string;
 }>;
+
+
 
 describe("mock handlers", () => {
   beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -138,6 +152,38 @@ describe("mock handlers", () => {
     });
     expect(bad.success).toBe(false);
     expect(bad.message).toBe("验证码错误");
+  });
+
+  test("returns a playable video URL for video uploads", async () => {
+    const uploaded = await uploadWithType("video/mp4");
+
+    expect(uploaded.success).toBe(true);
+    expect(uploaded.data).toMatch(/\.mp4($|\?)/);
+  });
+
+  test("keeps image uploads on the image asset", async () => {
+    const uploaded = await uploadWithType("image/png");
+
+    expect(uploaded.success).toBe(true);
+    expect(uploaded.data).toBe(MOCK_IMAGE_URI);
+  });
+
+  test("publishes a video and returns it from note detail", async () => {
+    const uploaded = await uploadWithType("video/mp4");
+
+    const published = await api<Envelope<number>>("/note/publish", {
+      type: 1,
+      videoUri: uploaded.data,
+      title: "视频笔记",
+      content: "",
+    });
+
+    const detail = await api<DetailPayload>("/note/detail", {
+      id: published.data,
+    });
+
+    expect(detail.data.type).toBe(1);
+    expect(detail.data.videoUri).toBe(uploaded.data);
   });
 
   test("returns the current mock user", async () => {
