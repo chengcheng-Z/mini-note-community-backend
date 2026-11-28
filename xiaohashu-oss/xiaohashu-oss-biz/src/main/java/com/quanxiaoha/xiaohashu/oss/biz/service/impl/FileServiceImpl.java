@@ -26,7 +26,7 @@ public class FileServiceImpl implements FileService {
     @Resource
     private FileStrategy fileStrategy;
 
-    @Value("${storage.type:minio}")
+    @Value("${file.storage.type:minio}")
     private String storageType;
 
     private static final String MINIOBUCKET_NAME = "xiaohashu";

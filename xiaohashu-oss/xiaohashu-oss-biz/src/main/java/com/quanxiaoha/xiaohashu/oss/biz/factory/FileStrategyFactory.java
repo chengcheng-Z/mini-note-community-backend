@@ -12,15 +12,15 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @RefreshScope
 public class FileStrategyFactory {
-    @Value("${storage.type}")
-    private String storageType;
+    @Value("${file.storage.type:minio}")
+    private String fileStorageType;
 
     @Bean
     @RefreshScope
     public FileStrategy getFileStrategy() {
-        if(StringUtils.equals(storageType, "minio")){
+        if(StringUtils.equals(fileStorageType, "minio")){
             return new MinioFileStrategy();
-        }else if(StringUtils.equals(storageType, "aliyun")){
+        }else if(StringUtils.equals(fileStorageType, "aliyun")){
             return new AliyunOSSFileStrategy();
         }
         throw new IllegalArgumentException("不可用的存储类型");

@@ -205,7 +205,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
 
         List<PartETag> partETags = uploadedParts.stream()
                 .map(part -> new PartETag(part.getPartNumber(), part.getETag()))
-                .toList();
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
 
         ossClient.completeMultipartUpload(new CompleteMultipartUploadRequest(
                 mpsProperties.getBucket(), ctx.getObjectKey(), uploadId, partETags));
@@ -219,6 +219,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
                     mpsProperties.getBucket(), objectKey);
             request.setMethod(HttpMethod.PUT);
             request.setExpiration(expiration());
+            request.setContentType("application/octet-stream");
             request.addQueryParameter("partNumber", String.valueOf(partNumber));
             request.addQueryParameter("uploadId", uploadId);
 

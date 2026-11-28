@@ -15,6 +15,10 @@ mybatis:
 storage:
   type: minio
 
+file:
+  storage:
+    type: ${FILE_STORAGE_TYPE:minio}
+
 aliyun:
   # VOD 已下线，保留配置但不再参与视频链路
   vod:

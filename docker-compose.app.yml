@@ -41,6 +41,7 @@ x-cassandra-env: &cassandra-env
 
 x-oss-env: &oss-env
   STORAGE_TYPE: ${STORAGE_TYPE:-minio}
+  FILE_STORAGE_TYPE: ${FILE_STORAGE_TYPE:-minio}
   STORAGE_MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
   STORAGE_MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
   STORAGE_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}

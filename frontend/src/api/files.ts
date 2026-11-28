@@ -122,6 +122,10 @@ export function initVideoUpload(input: {
   return post<VideoUploadTicket>("/file/video/upload/init", input);
 }
 
+export function refreshVideoUpload(videoKey: string): Promise<VideoUploadTicket> {
+  return post<VideoUploadTicket>("/file/video/upload/refresh", { videoKey });
+}
+
 export function completeVideoUpload(input: {
   videoKey: string;
   uploadId?: string;
@@ -171,15 +175,16 @@ function videoFingerprint(file: File): string {
 
 function putByXhr(
   url: string,
-  file: File,
+  body: Blob,
+  contentType?: string,
   onProgress?: (percent: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
 
-    if (file.type) {
-      xhr.setRequestHeader("Content-Type", file.type);
+    if (contentType) {
+      xhr.setRequestHeader("Content-Type", contentType);
     }
 
     xhr.upload.addEventListener("progress", (event) => {
@@ -193,14 +198,14 @@ function putByXhr(
         resolve();
         return;
       }
-      reject(new ApiError("视频上传失败"));
+      reject(new ApiError("视频上传失败", undefined, xhr.status));
     });
 
     xhr.addEventListener("error", () => {
       reject(new ApiError("网络异常，上传失败"));
     });
 
-    xhr.send(file);
+    xhr.send(body);
   });
 }
 
@@ -255,6 +260,108 @@ async function uploadToVod(
   localStorage.removeItem(checkpointKey);
 }
 
+
+type UploadCheckpoint = {
+  videoKey: string;
+  uploadId?: string;
+  done: number[];
+};
+
+function loadCheckpoint(key: string): UploadCheckpoint | undefined {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as UploadCheckpoint) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function uploadPartWithRefresh(
+  ticket: VideoUploadTicket,
+  part: PresignedPart,
+  chunk: Blob,
+  checkpointKey: string,
+  done: Set<number>,
+): Promise<void> {
+  let current = part;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await putByXhr(current.url, chunk, "application/octet-stream");
+      done.add(current.partNumber);
+      localStorage.setItem(
+        checkpointKey,
+        JSON.stringify({
+          videoKey: ticket.videoKey,
+          uploadId: ticket.uploadId,
+          done: [...done],
+        }),
+      );
+      return;
+    } catch (error) {
+      if (attempt === 0 && error instanceof ApiError && error.status === 403) {
+        const fresh = await refreshVideoUpload(ticket.videoKey);
+        const next = fresh.parts?.find(
+          (item) => item.partNumber === current.partNumber,
+        );
+
+        if (next) {
+          current = next;
+          ticket.parts = fresh.parts;
+          ticket.uploadId = fresh.uploadId ?? ticket.uploadId;
+          continue;
+        }
+      }
+
+      throw error;
+    }
+  }
+}
+
+async function uploadOssMultipart(
+  ticket: VideoUploadTicket,
+  file: File,
+  checkpointKey: string,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  const parts = ticket.parts ?? [];
+  const partSize = ticket.partSize && ticket.partSize > 0 ? ticket.partSize : 5 * 1024 * 1024;
+  const saved = loadCheckpoint(checkpointKey);
+  const done = new Set<number>(
+    saved &&
+      saved.videoKey === ticket.videoKey &&
+      saved.uploadId === ticket.uploadId
+      ? saved.done
+      : [],
+  );
+
+  let uploadedBytes = 0;
+
+  for (const partNumber of done) {
+    const start = (partNumber - 1) * partSize;
+    const end = Math.min(start + partSize, file.size);
+    uploadedBytes += Math.max(0, end - start);
+  }
+
+  onProgress?.(Math.round((uploadedBytes / Math.max(file.size, 1)) * 100));
+
+  for (const part of parts) {
+    if (done.has(part.partNumber)) {
+      continue;
+    }
+
+    const start = (part.partNumber - 1) * partSize;
+    const end = Math.min(start + partSize, file.size);
+    const chunk = file.slice(start, end);
+
+    await uploadPartWithRefresh(ticket, part, chunk, checkpointKey, done);
+    uploadedBytes += chunk.size;
+    onProgress?.(Math.round((uploadedBytes / Math.max(file.size, 1)) * 100));
+  }
+
+  localStorage.removeItem(checkpointKey);
+}
+
 /**
  * 视频上传：init -> 直传 -> complete。
  * MinIO 走预签名 PUT，阿里云 VOD 走 ali-oss 分片续传。
@@ -264,19 +371,37 @@ export async function uploadVideo(
   onProgress?: (percent: number) => void,
 ): Promise<VideoUploadResult> {
   const fingerprint = videoFingerprint(file);
-  const ticket = await initVideoUpload({
-    fileName: file.name,
-    fileSize: file.size,
-    contentType: file.type,
-    fileHash: fingerprint,
-  });
+  const checkpointKey = `xh:video-upload:${fingerprint}`;
+  const saved = loadCheckpoint(checkpointKey);
+
+  let ticket: VideoUploadTicket;
+
+  if (saved?.videoKey) {
+    try {
+      ticket = await refreshVideoUpload(saved.videoKey);
+    } catch {
+      ticket = await initVideoUpload({
+        fileName: file.name,
+        fileSize: file.size,
+        contentType: file.type,
+        fileHash: fingerprint,
+      });
+    }
+  } else {
+    ticket = await initVideoUpload({
+      fileName: file.name,
+      fileSize: file.size,
+      contentType: file.type,
+      fileHash: fingerprint,
+    });
+  }
 
   if (ticket.uploadMode === "PRESIGNED_PUT") {
     const part = ticket.parts?.[0];
     if (!part) {
       throw new ApiError("上传地址缺失，请重试");
     }
-    await putByXhr(part.url, file, onProgress);
+    await putByXhr(part.url, file, file.type, onProgress);
     const status = await completeVideoUpload({
       videoKey: ticket.videoKey,
       uploadId: ticket.uploadId,
@@ -294,6 +419,23 @@ export async function uploadVideo(
     await uploadToVod(ticket, file, fingerprint, onProgress);
     await completeVideoUpload({ videoKey: ticket.videoKey, uploadId: ticket.uploadId });
     await waitForVideoReady(ticket.videoKey);
+    localStorage.removeItem(checkpointKey);
+    return { videoKey: ticket.videoKey };
+  }
+
+  if (ticket.uploadMode === "OSS_MULTIPART") {
+    await uploadOssMultipart(ticket, file, checkpointKey, onProgress);
+    const status = await completeVideoUpload({
+      videoKey: ticket.videoKey,
+      uploadId: ticket.uploadId,
+      parts: [],
+    });
+
+    if (status.status !== "READY") {
+      await waitForVideoReady(ticket.videoKey);
+    }
+
+    localStorage.removeItem(checkpointKey);
     return { videoKey: ticket.videoKey };
   }
 
