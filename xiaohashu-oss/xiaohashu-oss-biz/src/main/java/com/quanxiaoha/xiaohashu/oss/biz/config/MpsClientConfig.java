@@ -26,7 +26,7 @@ public class MpsClientConfig {
                     && !"disabled".equals(properties.getAccessKeyId()), "请配置 aliyun.mps.access-key-id");
             Preconditions.checkArgument(StringUtils.isNotBlank(properties.getAccessKeySecret())
                     && !"disabled".equals(properties.getAccessKeySecret()), "请配置 aliyun.mps.access-key-secret");
-            Preconditions.checkArgument(StringUtils.isNotBlank(properties.getTemplateId()), "请配置 aliyun.mps.template-id");
+            Preconditions.checkArgument(!properties.getQualityList().isEmpty(), "请配置 aliyun.mps.templates 或 aliyun.mps.template-id");
         }
 
         Config config = new Config()

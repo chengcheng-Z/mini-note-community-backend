@@ -38,6 +38,7 @@ aliyun:
     endpoint: ${ALIYUN_MPS_ENDPOINT:ice.cn-beijing.aliyuncs.com}
     pipeline-id: ${ALIYUN_MPS_PIPELINE_ID:}
     template-id: ${ALIYUN_MPS_TEMPLATE_ID:}
+    templates: ${ALIYUN_MPS_TEMPLATES:480P:S00000001-200010,720P:S00000001-200020,1080P:S00000001-200030}
     oss-endpoint: ${ALIYUN_MPS_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
     bucket: ${ALIYUN_MPS_BUCKET:mumubucket260303}
     output-location: ${ALIYUN_MPS_OUTPUT_LOCATION:oss-cn-beijing}

@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * @description: MPS 转码任务参数
  **/
@@ -29,4 +31,6 @@ public class MpsTranscodeJob {
     private String pipelineId;
 
     private String templateId;
+
+    private List<MpsOutputSpec> outputs;
 }

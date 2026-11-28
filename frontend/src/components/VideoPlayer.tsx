@@ -13,6 +13,7 @@ export default function VideoPlayer({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playUrl, setPlayUrl] = useState<string>();
+  const [sources, setSources] = useState<{ quality: string; playUrl: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
@@ -22,6 +23,7 @@ export default function VideoPlayer({
     setLoading(true);
     setFailed(false);
     setPlayUrl(undefined);
+    setSources([]);
 
     fetchVideoPlay(videoKey)
       .then((info) => {
@@ -33,6 +35,7 @@ export default function VideoPlayer({
           return;
         }
         setPlayUrl(info.playUrl);
+        setSources(info.sources ?? []);
       })
       .catch(() => {
         if (!cancelled) {
@@ -102,17 +105,37 @@ export default function VideoPlayer({
   const isHls = /\.m3u8(\?|$)/i.test(playUrl);
 
   return (
-    <video
-      ref={videoRef}
-      data-testid="detail-video"
-      className={styles.video}
-      src={isHls ? undefined : playUrl}
-      poster={poster}
-      controls
-      playsInline
-      preload="metadata"
-      aria-label={title}
-      onError={() => setFailed(true)}
-    />
+    <div className={styles.wrap}>
+      <video
+        ref={videoRef}
+        data-testid="detail-video"
+        className={styles.video}
+        src={isHls ? undefined : playUrl}
+        poster={poster}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={title}
+        onError={() => setFailed(true)}
+      />
+      {sources.length > 1 && (
+        <div className={styles.qualities} role="group" aria-label="清晰度">
+          {sources.map((source) => (
+            <button
+              key={source.quality}
+              type="button"
+              className={
+                source.playUrl === playUrl
+                  ? `${styles.quality} ${styles.qualityActive}`
+                  : styles.quality
+              }
+              onClick={() => setPlayUrl(source.playUrl)}
+            >
+              {source.quality}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -33,3 +33,29 @@
   border-radius: var(--radius-card);
   color: var(--color-text-secondary);
 }
+
+.wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.qualities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quality {
+  padding: 4px 10px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.qualityActive {
+  border-color: var(--color-brand);
+  color: var(--color-text);
+  font-weight: 700;
+}

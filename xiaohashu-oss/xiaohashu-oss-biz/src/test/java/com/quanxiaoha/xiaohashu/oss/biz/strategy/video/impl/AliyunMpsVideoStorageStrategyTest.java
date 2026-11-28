@@ -36,6 +36,7 @@ class AliyunMpsVideoStorageStrategyTest {
         MpsProperties properties = new MpsProperties();
         properties.setPipelineId("pipeline-1");
         properties.setTemplateId("template-1");
+        properties.setTemplates("720P:template-1");
         properties.setBucket("mumubucket260303");
         properties.setOssEndpoint("oss-cn-beijing.aliyuncs.com");
         properties.setOutputLocation("oss-cn-beijing");

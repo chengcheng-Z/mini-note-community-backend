@@ -43,6 +43,7 @@ export type VideoStatus = {
 export type VideoPlayInfo = {
   videoKey: string;
   playUrl?: string;
+  sources?: { quality: string; playUrl: string }[];
   playAuth?: string;
   expireAt?: number;
 };

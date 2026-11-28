@@ -11,16 +11,19 @@ import com.aliyun.oss.model.PartETag;
 import com.aliyun.oss.model.PartListing;
 import com.aliyun.oss.model.PartSummary;
 import com.quanxiaoha.xiaohashu.oss.biz.config.MpsProperties;
+import com.quanxiaoha.xiaohashu.oss.biz.config.MpsQuality;
 import com.quanxiaoha.xiaohashu.oss.biz.enums.VideoStatusEnum;
 import com.quanxiaoha.xiaohashu.oss.biz.enums.VideoUploadMode;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.PresignedPart;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.UploadedPart;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoAssetContext;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoPlayRspVO;
+import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoPlaySource;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoPrepareCmd;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoUploadTicket;
 import com.quanxiaoha.xiaohashu.oss.biz.ice.IceClient;
 import com.quanxiaoha.xiaohashu.oss.biz.ice.IceJobInfo;
+import com.quanxiaoha.xiaohashu.oss.biz.mps.model.MpsOutputSpec;
 import com.quanxiaoha.xiaohashu.oss.biz.mps.model.MpsTranscodeJob;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.VideoStorageStrategy;
 import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VideoStatusSnapshot;
@@ -110,23 +113,36 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
     public VideoStatusEnum completeUpload(VideoAssetContext ctx, String uploadId, List<UploadedPart> parts) {
         completeMultipart(ctx);
 
-        String outputObjectKey = buildOutputObjectKey(ctx.getVideoKey());
+        List<MpsQuality> qualities = mpsProperties.getQualityList();
+        List<MpsOutputSpec> outputs = qualities.stream()
+                .map(quality -> MpsOutputSpec.builder()
+                        .quality(quality.getName())
+                        .templateId(quality.getTemplateId())
+                        .outputObject(buildOutputObjectKey(ctx.getVideoKey(), quality.getName()))
+                        .build())
+                .toList();
+
+        String primaryOutput = outputs.isEmpty()
+                ? buildOutputObjectKey(ctx.getVideoKey())
+                : outputs.get(0).getOutputObject();
+
         MpsTranscodeJob job = MpsTranscodeJob.builder()
                 .inputBucket(mpsProperties.getBucket())
                 .inputLocation(mpsProperties.getOutputLocation())
                 .inputObject(ctx.getObjectKey())
                 .outputBucket(mpsProperties.getBucket())
                 .outputLocation(mpsProperties.getOutputLocation())
-                .outputObject(outputObjectKey)
+                .outputObject(primaryOutput)
                 .pipelineId(mpsProperties.getPipelineId())
-                .templateId(mpsProperties.getTemplateId())
+                .templateId(outputs.isEmpty() ? mpsProperties.getTemplateId() : outputs.get(0).getTemplateId())
+                .outputs(outputs)
                 .build();
 
         String jobId = iceClient.submitTranscodeJob(job);
         ctx.setProviderVideoId(jobId);
 
-        log.info("==> MPS 转码已提交, videoKey: {}, jobId: {}, output: {}",
-                ctx.getVideoKey(), jobId, outputObjectKey);
+        log.info("==> IMS 多码率转码已提交, videoKey: {}, jobId: {}, outputs: {}",
+                ctx.getVideoKey(), jobId, outputs.stream().map(MpsOutputSpec::getOutputObject).toList());
         return VideoStatusEnum.TRANSCODING;
     }
 
@@ -156,24 +172,46 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
 
     @Override
     public VideoPlayRspVO getPlayInfo(VideoAssetContext ctx) {
-        String outputObjectKey = buildOutputObjectKey(ctx.getVideoKey());
+        List<MpsQuality> qualities = mpsProperties.getQualityList();
+        List<VideoPlaySource> sources = new ArrayList<>();
 
-        String playUrl;
+        if (qualities.isEmpty()) {
+            sources.add(VideoPlaySource.builder()
+                    .quality("720P")
+                    .playUrl(buildPlayUrl(buildOutputObjectKey(ctx.getVideoKey())))
+                    .build());
+        } else {
+            for (MpsQuality quality : qualities) {
+                sources.add(VideoPlaySource.builder()
+                        .quality(quality.getName())
+                        .playUrl(buildPlayUrl(buildOutputObjectKey(ctx.getVideoKey(), quality.getName())))
+                        .build());
+            }
+        }
+
+        String defaultUrl = sources.stream()
+                .filter(source -> "720P".equals(source.getQuality()))
+                .findFirst()
+                .map(VideoPlaySource::getPlayUrl)
+                .orElse(sources.get(sources.size() - 1).getPlayUrl());
+
+        return VideoPlayRspVO.builder()
+                .videoKey(ctx.getVideoKey())
+                .playUrl(defaultUrl)
+                .sources(sources)
+                .expireAt(expiration().getTime() / 1000)
+                .build();
+    }
+
+    private String buildPlayUrl(String outputObjectKey) {
         if (mpsProperties.isPrivateBucket()) {
             GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(
                     mpsProperties.getBucket(), outputObjectKey);
             request.setExpiration(expiration());
             URL url = ossClient.generatePresignedUrl(request);
-            playUrl = url.toString();
-        } else {
-            playUrl = playBaseUrl() + outputObjectKey;
+            return url.toString();
         }
-
-        return VideoPlayRspVO.builder()
-                .videoKey(ctx.getVideoKey())
-                .playUrl(playUrl)
-                .expireAt(expiration().getTime() / 1000)
-                .build();
+        return playBaseUrl() + outputObjectKey;
     }
 
     @Override
@@ -256,8 +294,17 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
     }
 
     private String buildOutputObjectKey(String videoKey) {
-        return withTrailingSlash(mpsProperties.getOutputPrefix()) + videoKey
-                + StringUtils.defaultIfBlank(mpsProperties.getOutputSuffix(), ".mp4");
+        return buildOutputObjectKey(videoKey, null);
+    }
+
+    private String buildOutputObjectKey(String videoKey, String quality) {
+        String suffix = StringUtils.defaultIfBlank(mpsProperties.getOutputSuffix(), ".mp4");
+
+        if (mpsProperties.getQualityList().size() <= 1) {
+            return withTrailingSlash(mpsProperties.getOutputPrefix()) + videoKey + suffix;
+        }
+
+        return withTrailingSlash(mpsProperties.getOutputPrefix()) + videoKey + "-" + quality + suffix;
     }
 
     private Date expiration() {

@@ -1,8 +1,12 @@
 package com.quanxiaoha.xiaohashu.oss.biz.config;
 
 import lombok.Data;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @description: 阿里云 MPS（智能媒体服务/媒体处理）配置
@@ -79,4 +83,30 @@ public class MpsProperties {
      * 分片大小，默认 5MB
      */
     private long partSize = 5L * 1024 * 1024;
+
+    /**
+     * 多码率模板，格式：480P:S00000001-200010,720P:S00000001-200020,1080P:S00000001-200030
+     */
+    private String templates = "480P:S00000001-200010,720P:S00000001-200020,1080P:S00000001-200030";
+
+    public List<MpsQuality> getQualityList() {
+        List<MpsQuality> qualities = new ArrayList<>();
+
+        if (StringUtils.isNotBlank(templates)) {
+            for (String item : templates.split(",")) {
+                String[] pair = item.split(":", 2);
+                if (pair.length == 2
+                        && StringUtils.isNotBlank(pair[0])
+                        && StringUtils.isNotBlank(pair[1])) {
+                    qualities.add(new MpsQuality(pair[0].trim(), pair[1].trim()));
+                }
+            }
+        }
+
+        if (qualities.isEmpty() && StringUtils.isNotBlank(templateId)) {
+            qualities.add(new MpsQuality("720P", templateId));
+        }
+
+        return qualities;
+    }
 }
