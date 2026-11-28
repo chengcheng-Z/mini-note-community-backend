@@ -94,3 +94,17 @@
   color: #111111;
   font-weight: 700;
 }
+
+.unmute {
+  position: absolute;
+  z-index: 2;
+  bottom: 56px;
+  left: var(--space-3);
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 12px;
+  backdrop-filter: blur(12px);
+}

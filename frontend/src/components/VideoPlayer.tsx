@@ -15,6 +15,7 @@ export default function VideoPlayer({
   const [playUrl, setPlayUrl] = useState<string>();
   const [sources, setSources] = useState<{ quality: string; playUrl: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -87,6 +88,55 @@ export default function VideoPlayer({
     };
   }, [playUrl]);
 
+  const tryAutoplay = () => {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
+    try {
+      const result = video.play();
+
+      if (result && typeof result.catch === "function") {
+        result.catch(() => {
+          if (video.muted) {
+            return;
+          }
+
+          // 浏览器拦截带声音自动播放时，自动静音继续播放
+          video.muted = true;
+          setMuted(true);
+
+          try {
+            void video.play()?.catch?.(() => undefined);
+          } catch {
+            // ignore
+          }
+        });
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const unmute = () => {
+    const video = videoRef.current;
+
+    if (!video) {
+      return;
+    }
+
+    video.muted = false;
+    setMuted(false);
+
+    try {
+      void video.play()?.catch?.(() => undefined);
+    } catch {
+      // ignore
+    }
+  };
+
   if (failed) {
     return (
       <div className={styles.error} role="alert">
@@ -113,11 +163,20 @@ export default function VideoPlayer({
         src={isHls ? undefined : playUrl}
         poster={poster}
         controls
+        autoPlay
+        muted={muted}
         playsInline
-        preload="metadata"
+        preload="auto"
         aria-label={title}
+        onCanPlay={tryAutoplay}
+        onVolumeChange={() => setMuted(Boolean(videoRef.current?.muted))}
         onError={() => setFailed(true)}
       />
+      {muted && (
+        <button type="button" className={styles.unmute} onClick={unmute}>
+          开启声音
+        </button>
+      )}
       {sources.length > 1 && (
         <div className={styles.qualities} role="group" aria-label="清晰度">
           {sources.map((source) => (
