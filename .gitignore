@@ -58,3 +58,8 @@ frontend/dom.html
 ### Redis dump ###
 dump.rdb
 *.rdb
+
+### Local run logs ###
+logs/
+*.out
+*.err
