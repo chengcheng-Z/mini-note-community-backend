@@ -80,11 +80,11 @@ const TYPE_ITEMS: NavItem[] = [
   { label: "发现", to: "/", type: "all", icon: "compass" },
   { label: "视频", to: "/?type=video", type: "video", icon: "video" },
   { label: "笔记", to: "/?type=note", type: "note", icon: "note" },
+  { label: "消息", to: "/messages", icon: "message" },
 ];
 
 const ACTION_ITEMS = [
   { label: "发布", to: "/publish", icon: "plus" },
-  { label: "消息", to: "/messages", icon: "message" },
   { label: "我的", to: "/profile", icon: "user" },
 ];
 
@@ -108,7 +108,11 @@ export default function SideBar() {
       <nav className={styles.group}>
         {TYPE_ITEMS.map((item) => {
           const active =
-            location.pathname === "/" && currentType === item.type;
+            item.to === "/messages"
+              ? location.pathname === "/messages"
+              : location.pathname === "/" && currentType === item.type;
+          const prefetch =
+            item.to === "/messages" ? pageLoaders.messages : pageLoaders.home;
 
           return (
             <Link
@@ -116,8 +120,8 @@ export default function SideBar() {
               to={item.to}
               className={active ? `${styles.item} ${styles.active}` : styles.item}
               aria-current={active ? "page" : undefined}
-              onMouseEnter={() => void pageLoaders.home()}
-              onFocus={() => void pageLoaders.home()}
+              onMouseEnter={() => void prefetch()}
+              onFocus={() => void prefetch()}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
@@ -142,9 +146,7 @@ export default function SideBar() {
           const prefetch =
             item.to === "/publish"
               ? pageLoaders.publish
-              : item.to === "/messages"
-                ? pageLoaders.messages
-                : pageLoaders.profile;
+              : pageLoaders.profile;
 
           return (
             <Link
