@@ -64,6 +64,13 @@ export type NoteDetail = {
   following: boolean;
 };
 
+export type LikedUser = {
+  userId: number;
+  nickname: string;
+  avatar?: string;
+  likedAt: number;
+};
+
 export type FeedRequest = {
   pageNo: number;
   pageSize: number;

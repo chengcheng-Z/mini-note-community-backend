@@ -4,6 +4,7 @@ import com.quanxiaoha.framework.common.response.PageResponse;
 import com.quanxiaoha.framework.common.response.Response;
 import com.quanxiaoha.xiaohashu.note.biz.model.vo.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
@@ -74,6 +75,11 @@ public interface NoteService {
      * 取消点赞
      */
     Response<?> unlikeNote(LikeNoteReqVO likeNoteReqVO);
+
+    /**
+     * 查询笔记点赞用户（最新 100 个）
+     */
+    List<LikedUserRspVO> findLikedUsers(Long noteId);
 
     /**
      * 批量查询点赞状态

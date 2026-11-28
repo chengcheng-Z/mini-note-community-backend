@@ -13,6 +13,11 @@ public class RedisKeyConstants {
      */
     public static final String NOTE_DETAIL_KEY = "note:detail:";
 
+    /**
+     * 笔记点赞用户 ZSet KEY 前缀
+     */
+    public static final String NOTE_LIKED_USERS_KEY = "note:liked:users:";
+
 
     /**
      * 构建完整的笔记详情 KEY
@@ -21,6 +26,13 @@ public class RedisKeyConstants {
      */
     public static String buildNoteDetailKey(Long noteId) {
         return NOTE_DETAIL_KEY + noteId;
+    }
+
+    /**
+     * 构建笔记点赞用户 ZSet KEY
+     */
+    public static String buildNoteLikedUsersKey(Long noteId) {
+        return NOTE_LIKED_USERS_KEY + noteId;
     }
 
 }

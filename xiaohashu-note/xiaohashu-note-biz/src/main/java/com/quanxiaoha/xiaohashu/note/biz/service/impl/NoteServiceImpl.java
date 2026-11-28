@@ -41,6 +41,7 @@ import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -50,6 +51,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -102,6 +105,8 @@ public class NoteServiceImpl implements NoteService {
     /**
      * 笔记详情本地缓存
      */
+    private static final int LIKED_USERS_LIMIT = 100;
+
     private static final Cache<Long, String> LOCAL_CACHE = Caffeine.newBuilder()
             .initialCapacity(10000) // 设置初始容量为 10000 个条目
             .maximumSize(10000) // 设置缓存的最大容量为 10000 个条目
@@ -740,6 +745,7 @@ public class NoteServiceImpl implements NoteService {
 
         if (changed) {
             sendLikeMqAfterCommit(userId, noteId, 1);
+            updateLikedUsersZSetAfterCommit(userId, noteId, true);
         }
 
         return Response.success();
@@ -756,6 +762,7 @@ public class NoteServiceImpl implements NoteService {
 
         if (changed) {
             sendLikeMqAfterCommit(userId, noteId, 0);
+            updateLikedUsersZSetAfterCommit(userId, noteId, false);
         }
 
         return Response.success();
@@ -778,6 +785,107 @@ public class NoteServiceImpl implements NoteService {
 
         noteIds.forEach(noteId -> result.put(String.valueOf(noteId), likedNoteIds.contains(noteId)));
         return result;
+    }
+
+    @Override
+    public List<LikedUserRspVO> findLikedUsers(Long noteId) {
+        Preconditions.checkArgument(Objects.nonNull(noteId), "笔记 ID 不能为空");
+
+        String key = RedisKeyConstants.buildNoteLikedUsersKey(noteId);
+        Map<Long, Long> likedAtMap = new LinkedHashMap<>();
+
+        Set<ZSetOperations.TypedTuple<String>> tuples = redisTemplate.opsForZSet()
+                .reverseRangeWithScores(key, 0, LIKED_USERS_LIMIT - 1);
+
+        if (CollUtil.isEmpty(tuples)) {
+            // Redis 未命中时从数据库回填
+            List<NoteLikeDO> notesLiked = noteLikeDOMapper.selectLikedUsersByNoteId(noteId, LIKED_USERS_LIMIT);
+
+            for (NoteLikeDO noteLikeDO : notesLiked) {
+                if (Objects.isNull(noteLikeDO.getUserId())) {
+                    continue;
+                }
+
+                long score = Objects.isNull(noteLikeDO.getCreateTime())
+                        ? System.currentTimeMillis()
+                        : noteLikeDO.getCreateTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+
+                likedAtMap.put(noteLikeDO.getUserId(), score);
+                redisTemplate.opsForZSet().add(key, String.valueOf(noteLikeDO.getUserId()), score);
+            }
+
+            trimLikedUsersZSet(key);
+        } else {
+            for (ZSetOperations.TypedTuple<String> tuple : tuples) {
+                if (Objects.isNull(tuple.getValue()) || Objects.isNull(tuple.getScore())) {
+                    continue;
+                }
+
+                try {
+                    likedAtMap.put(Long.valueOf(tuple.getValue()), tuple.getScore().longValue());
+                } catch (NumberFormatException e) {
+                    log.warn("==> 点赞用户缓存数据异常, value: {}", tuple.getValue());
+                }
+            }
+        }
+
+        if (likedAtMap.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<Long, FindUserByIdRspDTO> userMap = userRpcService.findByIds(likedAtMap.keySet());
+        List<LikedUserRspVO> result = new ArrayList<>(likedAtMap.size());
+
+        likedAtMap.forEach((userId, likedAt) -> {
+            FindUserByIdRspDTO user = userMap.get(userId);
+            result.add(LikedUserRspVO.builder()
+                    .userId(userId)
+                    .nickname(Objects.isNull(user) ? "用户" + userId : user.getNickName())
+                    .avatar(Objects.isNull(user) ? null : user.getAvatar())
+                    .likedAt(likedAt)
+                    .build());
+        });
+
+        return result;
+    }
+
+    /**
+     * 事务提交后更新点赞用户 ZSet
+     */
+    private void updateLikedUsersZSetAfterCommit(Long userId, Long noteId, boolean liked) {
+        String key = RedisKeyConstants.buildNoteLikedUsersKey(noteId);
+
+        Runnable task = () -> {
+            try {
+                if (liked) {
+                    redisTemplate.opsForZSet().add(key, String.valueOf(userId), System.currentTimeMillis());
+                    trimLikedUsersZSet(key);
+                } else {
+                    redisTemplate.opsForZSet().remove(key, String.valueOf(userId));
+                }
+            } catch (Exception e) {
+                log.error("==> 更新点赞用户 ZSet 失败, noteId: {}, userId: {}", noteId, userId, e);
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    task.run();
+                }
+            });
+        } else {
+            task.run();
+        }
+    }
+
+    private void trimLikedUsersZSet(String key) {
+        Long size = redisTemplate.opsForZSet().zCard(key);
+
+        if (Objects.nonNull(size) && size > LIKED_USERS_LIMIT) {
+            redisTemplate.opsForZSet().removeRange(key, 0, size - LIKED_USERS_LIMIT - 1);
+        }
     }
 
     private PageResponse<FindNoteFeedRspVO> emptyFeed(int pageNo, int pageSize) {

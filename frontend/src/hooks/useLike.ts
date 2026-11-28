@@ -108,6 +108,9 @@ export function useLike(noteId: number, liked: boolean) {
       window.setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: ["note", noteId] });
         void queryClient.invalidateQueries({ queryKey: ["feed"] });
+        void queryClient.invalidateQueries({
+          queryKey: ["note-liked-users", noteId],
+        });
       }, 1500);
     },
   });

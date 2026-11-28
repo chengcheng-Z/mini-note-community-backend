@@ -1,6 +1,7 @@
 import { post, postPage } from "./client";
 import type {
   FeedRequest,
+  LikedUser,
   NoteDetail,
   NoteFeedItem,
   PageEnvelope,
@@ -29,6 +30,10 @@ export function fetchLikedStatus(
   noteIds: number[],
 ): Promise<Record<string, boolean>> {
   return post<Record<string, boolean>>("/note/liked/status", { noteIds });
+}
+
+export function fetchLikedUsers(noteId: number): Promise<LikedUser[]> {
+  return post<LikedUser[]>("/note/liked/users", { noteId });
 }
 
 export function publishNote(

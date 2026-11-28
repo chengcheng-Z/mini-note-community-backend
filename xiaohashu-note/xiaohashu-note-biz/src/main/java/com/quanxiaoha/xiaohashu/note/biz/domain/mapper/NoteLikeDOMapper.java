@@ -27,4 +27,7 @@ public interface NoteLikeDOMapper {
     int updateStatus(@Param("id") Long id,
                      @Param("status") Integer status,
                      @Param("expectedStatus") Integer expectedStatus);
+
+    List<NoteLikeDO> selectLikedUsersByNoteId(@Param("noteId") Long noteId,
+                                              @Param("limit") Integer limit);
 }

@@ -262,3 +262,75 @@
     min-width: 48px;
   }
 }
+
+.likedUsers {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.likedHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.likedTitle {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.likedCount {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.likedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.likedUser {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  background: var(--color-surface-2);
+  border-radius: 999px;
+}
+
+.likedAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.likedName {
+  max-width: 96px;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.likedMore {
+  justify-self: start;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+}
+
+.likedAll {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-2);
+  max-height: 260px;
+  overflow: auto;
+}

@@ -180,6 +180,12 @@ public class UserServiceImpl implements UserService {
             // 更新用户信息
             userDO.setUpdateTime(LocalDateTime.now());
             userDOMapper.updateByPrimaryKeySelective(userDO);
+
+            // 同时删除本地 Caffeine 和 Redis 中的旧资料，避免 /user/me 命中旧缓存
+            if (Objects.nonNull(userDO.getId())) {
+                LOCAL_CACHE.invalidate(userDO.getId());
+                redisTemplate.delete(RedisKeyConstants.buildUserInfoKey(userDO.getId()));
+            }
         }
         return Response.success();
     }

@@ -32,6 +32,7 @@ public class SaTokenConfigure {
                             .notMatch("/auth/verification/code/send") // 排除验证码发送接口
                             .notMatch("/note/feed") // 首页信息流游客可读
                             .notMatch("/note/detail") // 笔记详情游客可读
+                            .notMatch("/note/liked/users") // 点赞用户列表游客可读
                             .notMatch("/user/findById") // 作者信息游客可读
                             .notMatch("/user/findByIds") // 批量作者信息游客可读
                             .notMatch("/file/video/play") // 公开视频可播放

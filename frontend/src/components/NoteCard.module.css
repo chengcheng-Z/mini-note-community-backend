@@ -61,13 +61,15 @@
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
   transition:
     transform 0.55s var(--ease-out),
     opacity var(--duration) var(--ease-out);
 }
 
 video.media {
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
 }
 
@@ -80,7 +82,7 @@ video.media {
 .videoFallback {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 3 / 4;
   background:
     radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.16), transparent 32%),
     linear-gradient(160deg, #1b1b1f 0%, #3a3a42 55%, #141417 100%);

@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "@/api/client";
-import { fetchNoteDetail } from "@/api/notes";
+import { fetchLikedUsers, fetchNoteDetail } from "@/api/notes";
 import { fetchFollowStatus } from "@/api/relations";
 import FollowButton from "@/components/FollowButton";
 import ImageCarousel from "@/components/ImageCarousel";
@@ -89,6 +89,7 @@ function ShareIcon() {
 export default function NoteDetailPage() {
   const { id } = useParams<{ id: string }>();
   const noteId = Number(id);
+  const [showAllLiked, setShowAllLiked] = useState(false);
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { isLoggedIn } = useAuth();
@@ -100,6 +101,11 @@ export default function NoteDetailPage() {
   });
 
   const note = query.data;
+  const likedUsers = useQuery({
+    queryKey: ["note-liked-users", noteId],
+    queryFn: () => fetchLikedUsers(noteId),
+    enabled: Number.isInteger(noteId) && noteId > 0,
+  });
   const followStatusQuery = useQuery({
     queryKey: ["relation", note?.creatorId],
     queryFn: () => fetchFollowStatus(note!.creatorId),
@@ -279,6 +285,56 @@ export default function NoteDetailPage() {
                 <span>分享</span>
               </button>
             </div>
+
+            {likedUsers.data && likedUsers.data.length > 0 && (
+              <section className={styles.likedUsers}>
+                <div className={styles.likedHead}>
+                  <h2 className={styles.likedTitle}>点赞的人</h2>
+                  <span className={styles.likedCount}>
+                    {likedUsers.data.length}
+                  </span>
+                </div>
+                <div className={styles.likedRow}>
+                  {likedUsers.data.slice(0, 8).map((user) => (
+                    <div key={user.userId} className={styles.likedUser}>
+                      <img
+                        className={styles.likedAvatar}
+                        src={user.avatar || "/favicon.svg"}
+                        alt=""
+                        loading="lazy"
+                      />
+                      <span className={styles.likedName}>{user.nickname}</span>
+                    </div>
+                  ))}
+                </div>
+                {likedUsers.data.length > 8 && (
+                  <button
+                    type="button"
+                    className={styles.likedMore}
+                    onClick={() => setShowAllLiked((value) => !value)}
+                  >
+                    {showAllLiked
+                      ? "收起"
+                      : `查看全部 ${likedUsers.data.length} 人`}
+                  </button>
+                )}
+                {showAllLiked && (
+                  <div className={styles.likedAll}>
+                    {likedUsers.data.map((user) => (
+                      <div key={user.userId} className={styles.likedUser}>
+                        <img
+                          className={styles.likedAvatar}
+                          src={user.avatar || "/favicon.svg"}
+                          alt=""
+                          loading="lazy"
+                        />
+                        <span className={styles.likedName}>{user.nickname}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         </article>
       )}

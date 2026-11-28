@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
@@ -60,6 +61,12 @@ public class NoteController {
         return Response.success(noteService.findLikedStatus(likedStatusReqVO));
     }
 
+
+    @PostMapping(value = "/liked/users")
+    @ApiOperationLog(description = "笔记点赞用户列表")
+    public Response<List<LikedUserRspVO>> findLikedUsers(@Validated @RequestBody LikedUsersReqVO likedUsersReqVO) {
+        return Response.success(noteService.findLikedUsers(likedUsersReqVO.getNoteId()));
+    }
 
     @PostMapping(value = "/detail")
     @ApiOperationLog(description = "笔记详情")

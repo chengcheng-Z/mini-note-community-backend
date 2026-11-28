@@ -117,4 +117,14 @@
     where id = #{id,jdbcType=BIGINT}
       and `status` = #{expectedStatus,jdbcType=TINYINT}
   </update>
+
+  <select id="selectLikedUsersByNoteId" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_note_like
+    where note_id = #{noteId,jdbcType=BIGINT}
+      and `status` = 1
+    order by create_time desc
+    limit #{limit}
+  </select>
 </mapper>

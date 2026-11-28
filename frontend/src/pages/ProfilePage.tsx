@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api/client";
-import { fetchMe } from "@/api/users";
+import { fetchMe, updateUserInfo } from "@/api/users";
+import type { UserInfo } from "@/api/types";
 import NoteFeed from "@/components/NoteFeed";
 import { EmptyState, ErrorState } from "@/components/states";
 import { useRelationList } from "@/hooks/useRelationList";
@@ -86,8 +87,140 @@ function UserList({
   );
 }
 
+function EditProfileDialog({
+  user,
+  onClose,
+}: {
+  user: UserInfo;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [nickname, setNickname] = useState(user.nickName);
+  const [introduction, setIntroduction] = useState(user.introduction ?? "");
+  const [avatarFile, setAvatarFile] = useState<File>();
+  const [avatarPreview, setAvatarPreview] = useState(user.avatar);
+  const [error, setError] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: (formData: FormData) => updateUserInfo(formData),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+      onClose();
+    },
+    onError: (err) => {
+      setError(err instanceof ApiError ? err.message : "保存失败，请稍后重试");
+    },
+  });
+
+  function handleAvatarChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    if (nickname.trim().length < 2) {
+      setError("昵称至少 2 个字符");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("nickname", nickname.trim());
+
+    if (introduction.trim()) {
+      formData.append("introduction", introduction.trim());
+    }
+
+    if (avatarFile) {
+      formData.append("avatar", avatarFile);
+    }
+
+    mutation.mutate(formData);
+  }
+
+  return (
+    <div
+      className={styles.modalOverlay}
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <form className={styles.modal} onSubmit={handleSubmit}>
+        <h2 className={styles.modalTitle}>编辑资料</h2>
+
+        <label className={styles.avatarPicker}>
+          <img className={styles.avatarPreview} src={avatarPreview} alt="" />
+          <span>更换头像</span>
+          <input
+            type="file"
+            accept="image/*"
+            className={styles.fileInput}
+            onChange={handleAvatarChange}
+          />
+        </label>
+
+        <label className={styles.editField}>
+          <span className={styles.editLabel}>昵称</span>
+          <input
+            className={styles.editInput}
+            value={nickname}
+            maxLength={24}
+            onChange={(event) => setNickname(event.target.value)}
+          />
+        </label>
+
+        <label className={styles.editField}>
+          <span className={styles.editLabel}>个人简介</span>
+          <textarea
+            className={styles.editTextarea}
+            value={introduction}
+            maxLength={100}
+            rows={3}
+            onChange={(event) => setIntroduction(event.target.value)}
+          />
+        </label>
+
+        {error && (
+          <p className={styles.editError} role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className={styles.modalActions}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={onClose}
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={mutation.isPending}
+          >
+            {mutation.isPending ? "保存中..." : "保存"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const [tab, setTab] = useState<ProfileTab>("notes");
+  const [editing, setEditing] = useState(false);
   const { logout } = useAuth();
   const meQuery = useQuery({
     queryKey: ["me"],
@@ -134,13 +267,22 @@ export default function ProfilePage() {
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              className={styles.logout}
-              onClick={() => void logout()}
-            >
-              退出登录
-            </button>
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={styles.edit}
+                onClick={() => setEditing(true)}
+              >
+                编辑资料
+              </button>
+              <button
+                type="button"
+                className={styles.logout}
+                onClick={() => void logout()}
+              >
+                退出登录
+              </button>
+            </div>
           </div>
 
           <div
@@ -159,6 +301,13 @@ export default function ProfilePage() {
             </span>
           </div>
         </header>
+      )}
+
+      {editing && meQuery.data && (
+        <EditProfileDialog
+          user={meQuery.data}
+          onClose={() => setEditing(false)}
+        />
       )}
 
       <div className={styles.tabs} role="tablist" aria-label="个人主页分类">
