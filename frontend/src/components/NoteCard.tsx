@@ -35,6 +35,7 @@ function VideoPreview({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playUrl, setPlayUrl] = useState<string | undefined>(src);
   const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -66,7 +67,7 @@ function VideoPreview({
   }, []);
 
   useEffect(() => {
-    if (!visible || playUrl || !videoKey || failed) {
+    if (!visible || !hovered || playUrl || !videoKey || failed) {
       return;
     }
 
@@ -93,7 +94,7 @@ function VideoPreview({
     return () => {
       cancelled = true;
     };
-  }, [visible, playUrl, videoKey, failed]);
+  }, [visible, hovered, playUrl, videoKey, failed]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -106,7 +107,7 @@ function VideoPreview({
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (visible && !reducedMotion) {
+    if (visible && hovered && !reducedMotion) {
       void video.play().catch(() => undefined);
     } else {
       try {
@@ -115,10 +116,15 @@ function VideoPreview({
         // jsdom 等环境未实现媒体播放
       }
     }
-  }, [visible, playUrl]);
+  }, [visible, hovered, playUrl]);
 
   return (
-    <div ref={containerRef} className={styles.videoWrap}>
+    <div
+      ref={containerRef}
+      className={styles.videoWrap}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       {playUrl ? (
         <video
           ref={videoRef}
