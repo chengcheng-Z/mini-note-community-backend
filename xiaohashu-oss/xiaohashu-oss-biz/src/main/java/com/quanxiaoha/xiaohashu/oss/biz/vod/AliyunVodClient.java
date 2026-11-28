@@ -15,14 +15,12 @@ import com.quanxiaoha.xiaohashu.oss.biz.config.VodProperties;
 import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VodPlayInfo;
 import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VodUploadCredential;
 import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VodVideoInfo;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 /**
  * @description: 阿里云 VOD 客户端实现
  **/
-@Component
 public class AliyunVodClient implements VodClient {
 
     private final DefaultAcsClient acsClient;

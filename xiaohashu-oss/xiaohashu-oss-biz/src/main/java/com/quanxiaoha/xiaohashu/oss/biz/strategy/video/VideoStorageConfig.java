@@ -1,10 +1,11 @@
 package com.quanxiaoha.xiaohashu.oss.biz.strategy.video;
 
+import com.aliyun.oss.OSS;
 import com.quanxiaoha.xiaohashu.oss.biz.config.MinioProperties;
-import com.quanxiaoha.xiaohashu.oss.biz.config.VodProperties;
-import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl.AliyunVodVideoStorageStrategy;
+import com.quanxiaoha.xiaohashu.oss.biz.config.MpsProperties;
+import com.quanxiaoha.xiaohashu.oss.biz.mps.MpsClient;
+import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl.AliyunMpsVideoStorageStrategy;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl.MinioVideoStorageStrategy;
-import com.quanxiaoha.xiaohashu.oss.biz.vod.VodClient;
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,9 +28,11 @@ public class VideoStorageConfig {
     }
 
     @Bean
-    public VideoStorageStrategy aliyunVodVideoStorageStrategy(VodClient vodClient,
-                                                              VodProperties vodProperties) {
-        return new AliyunVodVideoStorageStrategy(vodClient, vodProperties);
+    public VideoStorageStrategy aliyunMpsVideoStorageStrategy(
+            MpsClient mpsClient,
+            MpsProperties mpsProperties,
+            @Qualifier("mpsOssClient") OSS mpsOssClient) {
+        return new AliyunMpsVideoStorageStrategy(mpsClient, mpsProperties, mpsOssClient);
     }
 
     @Bean
@@ -37,9 +40,9 @@ public class VideoStorageConfig {
     public VideoStorageStrategy videoStorageStrategy(
             @Value("${storage.type:minio}") String storageType,
             @Qualifier("minioVideoStorageStrategy") VideoStorageStrategy minioVideoStorageStrategy,
-            @Qualifier("aliyunVodVideoStorageStrategy") VideoStorageStrategy aliyunVodVideoStorageStrategy) {
+            @Qualifier("aliyunMpsVideoStorageStrategy") VideoStorageStrategy aliyunMpsVideoStorageStrategy) {
         return new VideoStorageStrategyFactory(storageType,
                 minioVideoStorageStrategy,
-                aliyunVodVideoStorageStrategy).getStrategy();
+                aliyunMpsVideoStorageStrategy).getStrategy();
     }
 }

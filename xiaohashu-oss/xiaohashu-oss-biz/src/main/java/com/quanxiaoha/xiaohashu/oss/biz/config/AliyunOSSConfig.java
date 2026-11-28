@@ -7,6 +7,7 @@ import com.aliyun.oss.common.auth.DefaultCredentialProvider;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 /**
  * @author: 犬小哈
@@ -26,6 +27,7 @@ public class AliyunOSSConfig {
      * @return
      */
     @Bean
+    @Primary
     public OSS aliyunOSSClient() {
         // 设置访问凭证
         DefaultCredentialProvider credentialsProvider = CredentialsProviderFactory.newDefaultCredentialProvider(

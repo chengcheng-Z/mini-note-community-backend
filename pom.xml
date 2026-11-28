@@ -39,6 +39,7 @@
     <feign-form.version>3.8.0</feign-form.version>
     <aliyun-sdk-oss.version>3.17.4</aliyun-sdk-oss.version>
     <aliyun-java-sdk-vod.version>2.16.5</aliyun-java-sdk-vod.version>
+    <aliyun-java-sdk-mts.version>3.3.68</aliyun-java-sdk-mts.version>
     <jaxb-api.version>2.3.1</jaxb-api.version>
     <activation.version>1.1.1</activation.version>
     <jaxb-runtime.version>2.3.3</jaxb-runtime.version>
@@ -133,6 +134,13 @@
         <groupId>com.aliyun</groupId>
         <artifactId>aliyun-java-sdk-vod</artifactId>
         <version>${aliyun-java-sdk-vod.version}</version>
+      </dependency>
+
+      <!-- 阿里云 MPS（媒体处理，智能媒体服务） -->
+      <dependency>
+        <groupId>com.aliyun</groupId>
+        <artifactId>aliyun-java-sdk-mts</artifactId>
+        <version>${aliyun-java-sdk-mts.version}</version>
       </dependency>
 
       <!-- 快手 Buffer Trigger -->

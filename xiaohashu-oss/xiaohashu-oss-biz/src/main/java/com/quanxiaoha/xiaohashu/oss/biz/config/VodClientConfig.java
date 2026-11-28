@@ -4,12 +4,10 @@ import com.aliyuncs.DefaultAcsClient;
 import com.aliyuncs.exceptions.ClientException;
 import com.aliyuncs.profile.DefaultProfile;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 /**
- * @description: 阿里云 VOD SDK 客户端装配
+ * @description: 阿里云 VOD SDK 客户端装配（已下线，不再作为 Spring Bean 加载）
  **/
-@Configuration
 public class VodClientConfig {
 
     @Bean

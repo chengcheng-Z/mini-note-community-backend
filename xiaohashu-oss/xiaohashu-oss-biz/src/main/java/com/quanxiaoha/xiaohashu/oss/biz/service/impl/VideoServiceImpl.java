@@ -75,10 +75,12 @@ public class VideoServiceImpl implements VideoService {
     @Override
     public VideoStatusRspVO completeUpload(String videoKey, String uploadId, List<UploadedPart> parts) {
         VideoAssetDO asset = loadAsset(videoKey);
-        VideoStatusEnum status = videoStorageStrategy.completeUpload(toContext(asset), uploadId, parts);
+        VideoAssetContext ctx = toContext(asset);
+        VideoStatusEnum status = videoStorageStrategy.completeUpload(ctx, uploadId, parts);
 
         videoAssetDOMapper.updateByVideoKeySelective(VideoAssetDO.builder()
                 .videoKey(videoKey)
+                .providerVideoId(ctx.getProviderVideoId())
                 .status(status.getCode())
                 .updateTime(LocalDateTime.now())
                 .build());

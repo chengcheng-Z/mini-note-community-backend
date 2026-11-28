@@ -277,11 +277,16 @@ export async function uploadVideo(
       throw new ApiError("上传地址缺失，请重试");
     }
     await putByXhr(part.url, file, onProgress);
-    await completeVideoUpload({
+    const status = await completeVideoUpload({
       videoKey: ticket.videoKey,
       uploadId: ticket.uploadId,
       parts: [{ partNumber: 1, etag: "" }],
     });
+
+    if (status.status !== "READY") {
+      await waitForVideoReady(ticket.videoKey);
+    }
+
     return { videoKey: ticket.videoKey };
   }
 

@@ -13,14 +13,32 @@ mybatis:
   mapper-locations: classpath:/mapper/**/*.xml
 
 storage:
-  type: aliyun
+  type: minio
 
 aliyun:
+  # VOD 已下线，保留配置但不再参与视频链路
   vod:
-    access-key-id: ${ALIYUN_VOD_ACCESS_KEY_ID:}
-    access-key-secret: ${ALIYUN_VOD_ACCESS_KEY_SECRET:}
+    access-key-id: ${ALIYUN_VOD_ACCESS_KEY_ID:disabled}
+    access-key-secret: ${ALIYUN_VOD_ACCESS_KEY_SECRET:disabled}
     region-id: ${ALIYUN_VOD_REGION_ID:cn-shanghai}
     template-group-id: ${ALIYUN_VOD_TEMPLATE_GROUP_ID:}
     playback-domain: ${ALIYUN_VOD_PLAYBACK_DOMAIN:}
     url-auth-key: ${ALIYUN_VOD_URL_AUTH_KEY:}
     url-auth-expire-seconds: ${ALIYUN_VOD_URL_AUTH_EXPIRE:3600}
+
+  # 智能媒体服务 / 媒体处理 MPS
+  mps:
+    access-key-id: ${ALIYUN_MPS_ACCESS_KEY_ID:disabled}
+    access-key-secret: ${ALIYUN_MPS_ACCESS_KEY_SECRET:disabled}
+    region-id: ${ALIYUN_MPS_REGION_ID:cn-beijing}
+    pipeline-id: ${ALIYUN_MPS_PIPELINE_ID:}
+    template-id: ${ALIYUN_MPS_TEMPLATE_ID:}
+    oss-endpoint: ${ALIYUN_MPS_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+    bucket: ${ALIYUN_MPS_BUCKET:mumubucket260303}
+    output-location: ${ALIYUN_MPS_OUTPUT_LOCATION:oss-cn-beijing}
+    input-prefix: ${ALIYUN_MPS_INPUT_PREFIX:video/}
+    output-prefix: ${ALIYUN_MPS_OUTPUT_PREFIX:transcoded/}
+    output-suffix: ${ALIYUN_MPS_OUTPUT_SUFFIX:.mp4}
+    play-base-url: ${ALIYUN_MPS_PLAY_BASE_URL:https://mumubucket260303.oss-cn-beijing.aliyuncs.com/}
+    private-bucket: ${ALIYUN_MPS_PRIVATE_BUCKET:false}
+    presign-expire-seconds: ${ALIYUN_MPS_PRESIGN_EXPIRE:3600}

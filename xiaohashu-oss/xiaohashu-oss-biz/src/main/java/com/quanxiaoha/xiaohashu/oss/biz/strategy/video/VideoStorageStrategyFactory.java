@@ -6,27 +6,26 @@ package com.quanxiaoha.xiaohashu.oss.biz.strategy.video;
 public class VideoStorageStrategyFactory {
 
     public static final String MINIO = "minio";
-    public static final String ALIYUN = "aliyun";
-    public static final String ALIYUN_VOD = "aliyun-vod";
+    public static final String ALIYUN_MPS = "aliyun-mps";
 
     private final String storageType;
     private final VideoStorageStrategy minioStrategy;
-    private final VideoStorageStrategy aliyunVodStrategy;
+    private final VideoStorageStrategy mpsStrategy;
 
     public VideoStorageStrategyFactory(String storageType,
                                        VideoStorageStrategy minioStrategy,
-                                       VideoStorageStrategy aliyunVodStrategy) {
+                                       VideoStorageStrategy mpsStrategy) {
         this.storageType = storageType;
         this.minioStrategy = minioStrategy;
-        this.aliyunVodStrategy = aliyunVodStrategy;
+        this.mpsStrategy = mpsStrategy;
     }
 
     public VideoStorageStrategy getStrategy() {
         if (MINIO.equals(storageType)) {
             return minioStrategy;
         }
-        if (ALIYUN.equals(storageType) || ALIYUN_VOD.equals(storageType)) {
-            return aliyunVodStrategy;
+        if (ALIYUN_MPS.equals(storageType)) {
+            return mpsStrategy;
         }
         throw new IllegalArgumentException("不可用的视频存储类型: " + storageType);
     }
