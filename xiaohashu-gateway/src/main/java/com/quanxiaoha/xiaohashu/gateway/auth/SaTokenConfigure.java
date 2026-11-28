@@ -33,6 +33,9 @@ public class SaTokenConfigure {
                             .notMatch("/note/detail") // 笔记详情游客可读
                             .notMatch("/user/findById") // 作者信息游客可读
                             .notMatch("/user/findByIds") // 批量作者信息游客可读
+                            .notMatch("/file/video/play") // 公开视频可播放
+                            .notMatch("/file/video/status") // 视频状态游客可查
+                            .notMatch("/file/video/callback") // VOD 回调无登录态
                             .check(r -> StpUtil.checkLogin()) // 校验是否登录
                     ;
 

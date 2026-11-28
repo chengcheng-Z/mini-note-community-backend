@@ -73,18 +73,40 @@ describe("uploadFile", () => {
     expect(onProgress).toHaveBeenCalledWith(50);
   });
 
-  test("uploads a video and returns its key", async () => {
-    payload = {
-      success: true,
-      data: { videoKey: "video/1/a.mp4" },
-    };
+  test("uploads a video through init/upload/complete", async () => {
+    const responses = [
+      {
+        success: true,
+        data: {
+          videoKey: "video/1/a.mp4",
+          uploadMode: "PRESIGNED_PUT",
+          parts: [{ partNumber: 1, url: "http://put/1" }],
+          uploadId: "up-1",
+        },
+      },
+      {
+        success: true,
+        data: { videoKey: "video/1/a.mp4", status: "READY" },
+      },
+    ];
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(responses.shift()), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const onProgress = vi.fn();
 
     const result = await uploadVideo(
       new File(["video"], "a.mp4", { type: "video/mp4" }),
+      onProgress,
     );
 
     expect(result.videoKey).toBe("video/1/a.mp4");
-    expect(headers["X-File-Type"]).toBe("video/mp4");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onProgress).toHaveBeenCalledWith(50);
   });
 
   test("rejects when the server returns success false", async () => {

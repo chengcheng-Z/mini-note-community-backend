@@ -193,8 +193,19 @@ export default function NoteDetailPage() {
       {note && (
         <article className={styles.layout}>
           <div className={styles.media}>
-            {note.type === 1 && note.videoUri ? (
-              <VideoPlayer src={note.videoUri} title={note.title} />
+            {note.type === 1 ? (
+              note.videoKey &&
+              (note.videoStatus === undefined || note.videoStatus === 3) ? (
+                <VideoPlayer
+                  videoKey={note.videoKey}
+                  poster={note.videoCover}
+                  title={note.title}
+                />
+              ) : (
+                <div className={styles.videoPending} data-testid="detail-video-pending">
+                  视频正在转码，请稍后刷新
+                </div>
+              )
             ) : (
               <ImageCarousel images={note.imgUris} title={note.title} />
             )}

@@ -31,6 +31,9 @@ export type NoteFeedItem = {
   title: string;
   cover: string;
   videoUri?: string;
+  videoKey?: string;
+  videoStatus?: number;
+  videoCover?: string;
   videoDuration?: number;
   creator: NoteCreator;
   likeCount: number;
@@ -45,6 +48,10 @@ export type NoteDetail = {
   content: string;
   imgUris: string[];
   videoUri?: string;
+  videoKey?: string;
+  videoStatus?: number;
+  videoCover?: string;
+  videoDuration?: number;
   topicId?: number;
   topicName?: string;
   creatorId: number;

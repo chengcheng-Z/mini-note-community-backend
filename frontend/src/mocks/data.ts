@@ -156,6 +156,9 @@ function buildNotes(): MockNote[] {
       title: card.title,
       cover: coverUrl,
       videoUri: type === 1 ? VIDEO_URIS[index % VIDEO_URIS.length] : undefined,
+      videoKey: type === 1 ? `video/mock/note-${1001 + index}.mp4` : undefined,
+      videoStatus: type === 1 ? 3 : undefined,
+      videoCover: type === 1 ? coverUrl : undefined,
       videoDuration: type === 1 ? 18 + index : undefined,
       creator: {
         id: creator.id,
@@ -248,6 +251,10 @@ export function getNoteDetail(noteId: number): NoteDetail | null {
     content: note.content,
     imgUris: [...note.imgUris],
     videoUri: note.videoUri,
+    videoKey: note.videoKey,
+    videoStatus: note.videoStatus,
+    videoCover: note.videoCover,
+    videoDuration: note.videoDuration,
     creatorId: note.creator.id,
     creatorName: creator?.nickName ?? note.creator.nickName,
     avatar: note.creator.avatar,
@@ -311,6 +318,9 @@ export function publishNote(payload: PublishNoteRequest): number {
     cover,
     videoUri:
       payload.videoUri ?? (payload.videoKey ? VIDEO_URIS[0] : undefined),
+    videoKey: payload.videoKey,
+    videoStatus: payload.type === 1 ? 3 : undefined,
+    videoCover: payload.type === 1 ? cover : undefined,
     videoDuration: payload.type === 1 ? 20 : undefined,
     creator: {
       id: ME.id,

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.quanxiaoha.xiaohashu.oss.biz.domain.mapper.VideoAssetDOMapper">
+  <resultMap id="BaseResultMap" type="com.quanxiaoha.xiaohashu.oss.biz.domain.dataobject.VideoAssetDO">
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="video_key" jdbcType="VARCHAR" property="videoKey" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="provider" jdbcType="VARCHAR" property="provider" />
+    <result column="provider_video_id" jdbcType="VARCHAR" property="providerVideoId" />
+    <result column="object_key" jdbcType="VARCHAR" property="objectKey" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="duration" jdbcType="INTEGER" property="duration" />
+    <result column="cover_url" jdbcType="VARCHAR" property="coverUrl" />
+    <result column="size" jdbcType="BIGINT" property="size" />
+    <result column="transcode_group" jdbcType="VARCHAR" property="transcodeGroup" />
+    <result column="error_msg" jdbcType="VARCHAR" property="errorMsg" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="is_deleted" jdbcType="BIT" property="isDeleted" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    id, video_key, user_id, provider, provider_video_id, object_key, status, duration,
+    cover_url, size, transcode_group, error_msg, create_time, update_time, is_deleted
+  </sql>
+
+  <insert id="insertSelective" parameterType="com.quanxiaoha.xiaohashu.oss.biz.domain.dataobject.VideoAssetDO">
+    insert into t_video_asset
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="videoKey != null">video_key,</if>
+      <if test="userId != null">user_id,</if>
+      <if test="provider != null">provider,</if>
+      <if test="providerVideoId != null">provider_video_id,</if>
+      <if test="objectKey != null">object_key,</if>
+      <if test="status != null">status,</if>
+      <if test="duration != null">duration,</if>
+      <if test="coverUrl != null">cover_url,</if>
+      <if test="size != null">size,</if>
+      <if test="transcodeGroup != null">transcode_group,</if>
+      <if test="errorMsg != null">error_msg,</if>
+      <if test="createTime != null">create_time,</if>
+      <if test="updateTime != null">update_time,</if>
+      <if test="isDeleted != null">is_deleted,</if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="videoKey != null">#{videoKey},</if>
+      <if test="userId != null">#{userId},</if>
+      <if test="provider != null">#{provider},</if>
+      <if test="providerVideoId != null">#{providerVideoId},</if>
+      <if test="objectKey != null">#{objectKey},</if>
+      <if test="status != null">#{status},</if>
+      <if test="duration != null">#{duration},</if>
+      <if test="coverUrl != null">#{coverUrl},</if>
+      <if test="size != null">#{size},</if>
+      <if test="transcodeGroup != null">#{transcodeGroup},</if>
+      <if test="errorMsg != null">#{errorMsg},</if>
+      <if test="createTime != null">#{createTime},</if>
+      <if test="updateTime != null">#{updateTime},</if>
+      <if test="isDeleted != null">#{isDeleted},</if>
+    </trim>
+  </insert>
+
+  <select id="selectByVideoKey" parameterType="java.lang.String" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_video_asset
+    where video_key = #{videoKey} and is_deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByProviderVideoId" parameterType="java.lang.String" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_video_asset
+    where provider_video_id = #{providerVideoId} and is_deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByVideoKeys" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from t_video_asset
+    where is_deleted = 0 and video_key in
+    <foreach collection="list" item="videoKey" open="(" separator="," close=")">
+      #{videoKey}
+    </foreach>
+  </select>
+
+  <update id="updateByVideoKeySelective" parameterType="com.quanxiaoha.xiaohashu.oss.biz.domain.dataobject.VideoAssetDO">
+    update t_video_asset
+    <set>
+      <if test="providerVideoId != null">provider_video_id = #{providerVideoId},</if>
+      <if test="objectKey != null">object_key = #{objectKey},</if>
+      <if test="status != null">status = #{status},</if>
+      <if test="duration != null">duration = #{duration},</if>
+      <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+      <if test="size != null">size = #{size},</if>
+      <if test="transcodeGroup != null">transcode_group = #{transcodeGroup},</if>
+      <if test="errorMsg != null">error_msg = #{errorMsg},</if>
+      <if test="isDeleted != null">is_deleted = #{isDeleted},</if>
+      update_time = now()
+    </set>
+    where video_key = #{videoKey}
+  </update>
+</mapper>

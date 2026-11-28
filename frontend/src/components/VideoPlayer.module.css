@@ -24,3 +24,12 @@
   border-radius: 999px;
   color: var(--color-text);
 }
+
+.loading {
+  display: grid;
+  min-height: 240px;
+  place-content: center;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-card);
+  color: var(--color-text-secondary);
+}

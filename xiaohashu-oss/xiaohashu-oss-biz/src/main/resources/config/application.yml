@@ -9,5 +9,18 @@ spring:
       max-file-size: 200MB
       max-request-size: 210MB
 
+mybatis:
+  mapper-locations: classpath:/mapper/**/*.xml
+
 storage:
   type: aliyun
+
+aliyun:
+  vod:
+    access-key-id: ${ALIYUN_VOD_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_VOD_ACCESS_KEY_SECRET:}
+    region-id: ${ALIYUN_VOD_REGION_ID:cn-shanghai}
+    template-group-id: ${ALIYUN_VOD_TEMPLATE_GROUP_ID:}
+    playback-domain: ${ALIYUN_VOD_PLAYBACK_DOMAIN:}
+    url-auth-key: ${ALIYUN_VOD_URL_AUTH_KEY:}
+    url-auth-expire-seconds: ${ALIYUN_VOD_URL_AUTH_EXPIRE:3600}

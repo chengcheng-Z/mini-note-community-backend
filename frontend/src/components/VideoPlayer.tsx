@@ -1,23 +1,59 @@
 import { useEffect, useRef, useState } from "react";
+import { fetchVideoPlay } from "@/api/files";
 import styles from "./VideoPlayer.module.css";
 
 export default function VideoPlayer({
-  src,
+  videoKey,
   poster,
   title,
 }: {
-  src: string;
+  videoKey: string;
   poster?: string;
   title: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playUrl, setPlayUrl] = useState<string>();
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const isHls = /\.m3u8(\?|$)/i.test(src);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    setPlayUrl(undefined);
+
+    fetchVideoPlay(videoKey)
+      .then((info) => {
+        if (cancelled) {
+          return;
+        }
+        if (!info.playUrl) {
+          setFailed(true);
+          return;
+        }
+        setPlayUrl(info.playUrl);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [videoKey, reload]);
 
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || !isHls) {
+    if (!video || !playUrl || !/\.m3u8(\?|$)/i.test(playUrl)) {
       return;
     }
 
@@ -35,7 +71,7 @@ export default function VideoPlayer({
         }
 
         const hls = new Hls();
-        hls.loadSource(src);
+        hls.loadSource(playUrl);
         hls.attachMedia(video);
         hls.on(Hls.Events.ERROR, () => setFailed(true));
         destroy = () => hls.destroy();
@@ -46,25 +82,31 @@ export default function VideoPlayer({
       cancelled = true;
       destroy?.();
     };
-  }, [isHls, src]);
+  }, [playUrl]);
 
   if (failed) {
     return (
       <div className={styles.error} role="alert">
         视频加载失败，请稍后重试
-        <button type="button" onClick={() => setFailed(false)}>
+        <button type="button" onClick={() => setReload((value) => value + 1)}>
           重试
         </button>
       </div>
     );
   }
 
+  if (loading || !playUrl) {
+    return <div className={styles.loading}>视频加载中...</div>;
+  }
+
+  const isHls = /\.m3u8(\?|$)/i.test(playUrl);
+
   return (
     <video
       ref={videoRef}
       data-testid="detail-video"
       className={styles.video}
-      src={isHls ? undefined : src}
+      src={isHls ? undefined : playUrl}
       poster={poster}
       controls
       playsInline

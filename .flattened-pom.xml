@@ -12,11 +12,17 @@
     <module>xiaohashu-auth</module>
     <module>xiaoha-framework</module>
     <module>xiaohashu-gateway</module>
+    <module>xiaohashu-oss</module>
+    <module>xiaohashu-user</module>
+    <module>xiaohashu-kv</module>
+    <module>xiaohashu-distributed-id-generator</module>
+    <module>xiaohashu-note</module>
+    <module>xiaohashu-user-relation</module>
+    <module>xiaohashu-count</module>
   </modules>
   <properties>
-    <java.version>17</java.version>
-    <maven.compiler.source>${java.version}</maven.compiler.source>
-    <maven-compiler-plugin.version>3.8.1</maven-compiler-plugin.version>
+    <minio.version>8.2.1</minio.version>
+    <feign-form.version>3.8.0</feign-form.version>
     <hutool.version>5.8.26</hutool.version>
     <mysql-connector-java.version>8.0.29</mysql-connector-java.version>
     <guava.version>33.0.0-jre</guava.version>
@@ -27,17 +33,110 @@
     <dysmsapi.version>2.0.24</dysmsapi.version>
     <spring-cloud-alibaba.version>2022.0.0.0</spring-cloud-alibaba.version>
     <spring-cloud.version>2022.0.0</spring-cloud.version>
-    <revision>0.0.1-SNAPSHOT</revision>
-    <lombok.version>1.18.30</lombok.version>
+    <aliyun-java-sdk-vod.version>2.16.5</aliyun-java-sdk-vod.version>
     <mybatis-generator-maven-plugin.version>1.3.5</mybatis-generator-maven-plugin.version>
-    <maven.compiler.target>${java.version}</maven.compiler.target>
     <commons-lang3.version>3.12.0</commons-lang3.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <rocketmq.version>2.2.3</rocketmq.version>
+    <caffeine.version>3.1.8</caffeine.version>
+    <java.version>17</java.version>
+    <aliyun-sdk-oss.version>3.17.4</aliyun-sdk-oss.version>
+    <activation.version>1.1.1</activation.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <buffertrigger.version>0.2.21</buffertrigger.version>
+    <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+    <jaxb-runtime.version>2.3.3</jaxb-runtime.version>
+    <revision>0.0.1-SNAPSHOT</revision>
+    <jaxb-api.version>2.3.1</jaxb-api.version>
+    <lombok.version>1.18.30</lombok.version>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
+    <maven-surefire-plugin.version>3.2.5</maven-surefire-plugin.version>
     <druid.version>1.2.23</druid.version>
     <nacos-config.version>0.3.0-RC</nacos-config.version>
+    <transmittable-thread-local.version>2.14.2</transmittable-thread-local.version>
   </properties>
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.apache.rocketmq</groupId>
+        <artifactId>rocketmq-spring-boot-starter</artifactId>
+        <version>${rocketmq.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.github.ben-manes.caffeine</groupId>
+        <artifactId>caffeine</artifactId>
+        <version>${caffeine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-distributed-id-generator-api</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openfeign.form</groupId>
+        <artifactId>feign-form</artifactId>
+        <version>${feign-form.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-kv-api</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-user-api</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-count-api</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aliyun.oss</groupId>
+        <artifactId>aliyun-sdk-oss</artifactId>
+        <version>${aliyun-sdk-oss.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.aliyun</groupId>
+        <artifactId>aliyun-java-sdk-vod</artifactId>
+        <version>${aliyun-java-sdk-vod.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.github.phantomthief</groupId>
+        <artifactId>buffer-trigger</artifactId>
+        <version>${buffertrigger.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.quanxiaoha</groupId>
+        <artifactId>xiaohashu-oss-api</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>javax.xml.bind</groupId>
+        <artifactId>jaxb-api</artifactId>
+        <version>${jaxb-api.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>javax.activation</groupId>
+        <artifactId>activation</artifactId>
+        <version>${activation.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.glassfish.jaxb</groupId>
+        <artifactId>jaxb-runtime</artifactId>
+        <version>${jaxb-runtime.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.minio</groupId>
+        <artifactId>minio</artifactId>
+        <version>${minio.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alibaba</groupId>
+        <artifactId>transmittable-thread-local</artifactId>
+        <version>${transmittable-thread-local.version}</version>
+      </dependency>
       <dependency>
         <groupId>cn.dev33</groupId>
         <artifactId>sa-token-reactor-spring-boot3-starter</artifactId>
@@ -204,6 +303,13 @@
       </plugins>
     </pluginManagement>
     <plugins>
+      <plugin>
+        <artifactId>maven-compiler-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${maven-surefire-plugin.version}</version>
+      </plugin>
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>flatten-maven-plugin</artifactId>

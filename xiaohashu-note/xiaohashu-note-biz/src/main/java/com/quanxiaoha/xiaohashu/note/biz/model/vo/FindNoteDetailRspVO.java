@@ -43,6 +43,20 @@ public class FindNoteDetailRspVO {
     private String videoUri;
 
     /**
+     * 视频业务 Key，前端据此向后端换取播放凭证
+     */
+    private String videoKey;
+
+    /**
+     * 视频状态：3 表示就绪
+     */
+    private Integer videoStatus;
+
+    private String videoCover;
+
+    private Long videoDuration;
+
+    /**
      * 编辑时间
      */
     private LocalDateTime updateTime;

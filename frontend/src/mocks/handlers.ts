@@ -13,7 +13,13 @@ import {
   setFollowing,
   setLiked,
 } from "./data";
-import { mockUploadUrl, mockVideoUploadResponse } from "./upload";
+import {
+  MOCK_PLAY_URL,
+  mockUploadUrl,
+  mockVideoComplete,
+  mockVideoUploadInit,
+  mockVideoUploadResponse,
+} from "./upload";
 
 const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 
@@ -190,5 +196,14 @@ export const handlers = [
     );
 
     return result ? ok(result) : fail("仅支持视频文件", "MOCK-UPLOAD-400");
+  }),
+
+  http.post("*/api/file/video/upload/init", () => ok(mockVideoUploadInit())),
+
+  http.post("*/api/file/video/upload/complete", () => ok(mockVideoComplete())),
+
+  http.post("*/api/file/video/play", async ({ request }) => {
+    const body = (await request.json()) as { videoKey?: string };
+    return ok({ videoKey: body.videoKey ?? "", playUrl: MOCK_PLAY_URL });
   }),
 ];

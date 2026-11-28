@@ -23,6 +23,11 @@ import { MOCK_VIDEO_KEY, MOCK_VIDEO_URI } from "@/mocks/upload";
 vi.mock("@/api/files", () => ({
   uploadFile: vi.fn(),
   uploadVideo: vi.fn(),
+  fetchVideoPlay: vi.fn(async (videoKey: string) => ({
+    videoKey,
+    playUrl:
+      "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+  })),
 }));
 
 const server = setupServer(...handlers);

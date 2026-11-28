@@ -29,8 +29,9 @@ import com.quanxiaoha.xiaohashu.note.biz.rpc.DistributedIdGeneratorRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.KeyValueRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.RelationRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.rpc.UserRpcService;
+import com.quanxiaoha.xiaohashu.note.biz.rpc.VideoRpcService;
 import com.quanxiaoha.xiaohashu.note.biz.service.NoteService;
-import com.quanxiaoha.xiaohashu.note.biz.util.VideoUrlBuilder;
+import com.quanxiaoha.xiaohashu.oss.dto.VideoAssetDTO;
 import com.quanxiaoha.xiaohashu.user.dto.resp.FindUserByIdRspDTO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -90,7 +91,7 @@ public class NoteServiceImpl implements NoteService {
     private RelationRpcService relationRpcService;
 
     @Resource
-    private VideoUrlBuilder videoUrlBuilder;
+    private VideoRpcService videoRpcService;
 
     @Resource(name = "taskExecutor")
     private ThreadPoolTaskExecutor threadPoolTaskExecutor;
@@ -293,6 +294,12 @@ public class NoteServiceImpl implements NoteService {
                         imgUris = List.of(imgUrisStr.split(","));
                     }
 
+                    VideoAssetDTO videoAsset = null;
+                    if (Objects.equals(noteType, NoteTypeEnum.VIDEO.getCode())
+                            && StringUtils.isNotBlank(noteDO.getVideoKey())) {
+                        videoAsset = videoRpcService.find(noteDO.getVideoKey());
+                    }
+
                     // 构建返参 VO 实体类
                     return FindNoteDetailRspVO.builder()
                             .id(noteDO.getId())
@@ -305,7 +312,10 @@ public class NoteServiceImpl implements NoteService {
                             .creatorId(noteDO.getCreatorId())
                             .creatorName(findUserByIdRspDTO.getNickName())
                             .avatar(findUserByIdRspDTO.getAvatar())
-                            .videoUri(videoUrlBuilder.build(noteDO.getVideoKey(), noteDO.getVideoUri()))
+                            .videoKey(noteDO.getVideoKey())
+                            .videoStatus(videoAsset == null ? null : videoAsset.getStatus())
+                            .videoCover(videoAsset == null ? null : videoAsset.getCoverUrl())
+                            .videoDuration(videoAsset == null ? null : videoAsset.getDuration())
                             .updateTime(noteDO.getUpdateTime())
                             .visible(noteDO.getVisible())
                             .build();
@@ -315,15 +325,19 @@ public class NoteServiceImpl implements NoteService {
         // 获取拼装后的 FindNoteDetailRspVO
         FindNoteDetailRspVO findNoteDetailRspVO = resultFuture.get();
 
-        // 异步线程中将笔记详情存入 Redis
-        threadPoolTaskExecutor.submit(() -> {
-            String noteDetailJson1 = JsonUtils.toJsonString(findNoteDetailRspVO);
-            // 过期时间（保底1天 + 随机秒数，将缓存过期时间打散，防止同一时间大量缓存失效，导致数据库压力太大）
-            long expireSeconds = 60*60*24 + RandomUtil.randomInt(60*60*24);
-            redisTemplate.opsForValue().set(noteDetailRedisKey, noteDetailJson1, expireSeconds, TimeUnit.SECONDS);
-        });
+        // 视频未转码完成时不写缓存，避免把「处理中」状态缓存住
+        boolean cacheable = !Objects.equals(findNoteDetailRspVO.getType(), NoteTypeEnum.VIDEO.getCode())
+                || Objects.equals(findNoteDetailRspVO.getVideoStatus(), VideoAssetDTO.STATUS_READY);
 
-
+        if (cacheable) {
+            // 异步线程中将笔记详情存入 Redis
+            threadPoolTaskExecutor.submit(() -> {
+                String noteDetailJson1 = JsonUtils.toJsonString(findNoteDetailRspVO);
+                // 过期时间（保底1天 + 随机秒数，将缓存过期时间打散，防止同一时间大量缓存失效，导致数据库压力太大）
+                long expireSeconds = 60 * 60 * 24 + RandomUtil.randomInt(60 * 60 * 24);
+                redisTemplate.opsForValue().set(noteDetailRedisKey, noteDetailJson1, expireSeconds, TimeUnit.SECONDS);
+            });
+        }
 
         return Response.success(enrichNoteDetail(findNoteDetailRspVO, userId));
     }
@@ -673,6 +687,14 @@ public class NoteServiceImpl implements NoteService {
                 ? Collections.emptySet()
                 : new HashSet<>(noteLikeDOMapper.selectLikedNoteIds(userId, noteIds));
 
+        List<String> videoKeys = notes.stream()
+                .filter(note -> Objects.equals(note.getType(), NoteTypeEnum.VIDEO.getCode()))
+                .map(NoteDO::getVideoKey)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
+        Map<String, VideoAssetDTO> videoAssetMap = videoRpcService.findByIds(videoKeys);
+
         List<FindNoteFeedRspVO> items = notes.stream()
                 .map(note -> {
                     FindUserByIdRspDTO creator = userMap.get(note.getCreatorId());
@@ -685,8 +707,10 @@ public class NoteServiceImpl implements NoteService {
                             .id(note.getId())
                             .type(note.getType())
                             .title(note.getTitle())
-                            .cover(firstImage(note))
-                            .videoUri(videoUrlBuilder.build(note.getVideoKey(), note.getVideoUri()))
+                            .cover(resolveCover(note, videoAssetMap))
+                            .videoKey(note.getVideoKey())
+                            .videoStatus(resolveVideoStatus(note, videoAssetMap))
+                            .videoDuration(resolveVideoDuration(note, videoAssetMap))
                             .creator(FindNoteFeedRspVO.Creator.builder()
                                     .id(note.getCreatorId())
                                     .nickName(creatorName)
@@ -767,6 +791,27 @@ public class NoteServiceImpl implements NoteService {
         }
 
         return note.getImgUris().split(",")[0];
+    }
+
+    private String resolveCover(NoteDO note, Map<String, VideoAssetDTO> videoAssetMap) {
+        if (!Objects.equals(note.getType(), NoteTypeEnum.VIDEO.getCode())) {
+            return firstImage(note);
+        }
+        VideoAssetDTO asset = videoAssetMap.get(note.getVideoKey());
+        return asset == null || StringUtils.isBlank(asset.getCoverUrl()) ? "" : asset.getCoverUrl();
+    }
+
+    private Integer resolveVideoStatus(NoteDO note, Map<String, VideoAssetDTO> videoAssetMap) {
+        VideoAssetDTO asset = videoAssetMap.get(note.getVideoKey());
+        return asset == null ? null : asset.getStatus();
+    }
+
+    private Integer resolveVideoDuration(NoteDO note, Map<String, VideoAssetDTO> videoAssetMap) {
+        VideoAssetDTO asset = videoAssetMap.get(note.getVideoKey());
+        if (asset == null || asset.getDuration() == null) {
+            return null;
+        }
+        return asset.getDuration().intValue();
     }
 
     /**
@@ -855,10 +900,15 @@ public class NoteServiceImpl implements NoteService {
     private void validateVideoKey(String videoKey, Long userId) {
         Preconditions.checkArgument(Objects.nonNull(userId), "请先登录");
         Preconditions.checkArgument(StringUtils.isNotBlank(videoKey), "请先上传视频");
-        Preconditions.checkArgument(!videoKey.contains(".."), "视频地址不合法");
 
-        String prefix = "video/" + userId + "/";
-        Preconditions.checkArgument(videoKey.startsWith(prefix), "视频不属于当前用户");
+        VideoAssetDTO asset = videoRpcService.find(videoKey);
+        Preconditions.checkArgument(Objects.nonNull(asset), "视频不存在");
+        Preconditions.checkArgument(Objects.equals(asset.getUserId(), userId), "视频不属于当前用户");
+        Preconditions.checkArgument(
+                Objects.nonNull(asset.getStatus())
+                        && asset.getStatus() > VideoAssetDTO.STATUS_INIT
+                        && asset.getStatus() < VideoAssetDTO.STATUS_FAILED,
+                "视频尚未处理完成");
     }
 
     private FindNoteDetailRspVO enrichNoteDetail(FindNoteDetailRspVO findNoteDetailRspVO, Long userId) {
