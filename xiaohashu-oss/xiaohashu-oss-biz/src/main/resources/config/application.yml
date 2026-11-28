@@ -31,6 +31,7 @@ aliyun:
     access-key-id: ${ALIYUN_MPS_ACCESS_KEY_ID:disabled}
     access-key-secret: ${ALIYUN_MPS_ACCESS_KEY_SECRET:disabled}
     region-id: ${ALIYUN_MPS_REGION_ID:cn-beijing}
+    endpoint: ${ALIYUN_MPS_ENDPOINT:ice.cn-beijing.aliyuncs.com}
     pipeline-id: ${ALIYUN_MPS_PIPELINE_ID:}
     template-id: ${ALIYUN_MPS_TEMPLATE_ID:}
     oss-endpoint: ${ALIYUN_MPS_OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}

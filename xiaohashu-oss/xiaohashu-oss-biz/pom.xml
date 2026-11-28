@@ -34,6 +34,12 @@
             <artifactId>aliyun-java-sdk-mts</artifactId>
         </dependency>
 
+        <!-- 阿里云智能媒体服务 IMS/ICE -->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>ice20201109</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>javax.xml.bind</groupId>
             <artifactId>jaxb-api</artifactId>

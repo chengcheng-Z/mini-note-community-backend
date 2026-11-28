@@ -19,7 +19,12 @@ public class MpsProperties {
     private String regionId = "cn-beijing";
 
     /**
-     * MPS 管道 ID
+     * IMS/ICE 服务接入点
+     */
+    private String endpoint = "ice.cn-beijing.aliyuncs.com";
+
+    /**
+     * MPS 管道 ID（IMS 不需要，保留兼容）
      */
     private String pipelineId;
 
@@ -69,4 +74,9 @@ public class MpsProperties {
     private boolean privateBucket = false;
 
     private long presignExpireSeconds = 3600L;
+
+    /**
+     * 分片大小，默认 5MB
+     */
+    private long partSize = 5L * 1024 * 1024;
 }

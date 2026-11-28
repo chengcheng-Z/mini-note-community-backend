@@ -2,7 +2,14 @@ package com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl;
 
 import com.aliyun.oss.HttpMethod;
 import com.aliyun.oss.OSS;
+import com.aliyun.oss.model.CompleteMultipartUploadRequest;
 import com.aliyun.oss.model.GeneratePresignedUrlRequest;
+import com.aliyun.oss.model.InitiateMultipartUploadRequest;
+import com.aliyun.oss.model.InitiateMultipartUploadResult;
+import com.aliyun.oss.model.ListPartsRequest;
+import com.aliyun.oss.model.PartETag;
+import com.aliyun.oss.model.PartListing;
+import com.aliyun.oss.model.PartSummary;
 import com.quanxiaoha.xiaohashu.oss.biz.config.MpsProperties;
 import com.quanxiaoha.xiaohashu.oss.biz.enums.VideoStatusEnum;
 import com.quanxiaoha.xiaohashu.oss.biz.enums.VideoUploadMode;
@@ -12,8 +19,8 @@ import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoAssetContext;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoPlayRspVO;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoPrepareCmd;
 import com.quanxiaoha.xiaohashu.oss.biz.model.vo.VideoUploadTicket;
-import com.quanxiaoha.xiaohashu.oss.biz.mps.MpsClient;
-import com.quanxiaoha.xiaohashu.oss.biz.mps.model.MpsJobInfo;
+import com.quanxiaoha.xiaohashu.oss.biz.ice.IceClient;
+import com.quanxiaoha.xiaohashu.oss.biz.ice.IceJobInfo;
 import com.quanxiaoha.xiaohashu.oss.biz.mps.model.MpsTranscodeJob;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.VideoStorageStrategy;
 import com.quanxiaoha.xiaohashu.oss.biz.vod.model.VideoStatusSnapshot;
@@ -21,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -32,16 +40,20 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
 
     private static final String PROVIDER = "aliyun_mps";
 
-    private final MpsClient mpsClient;
+    private static final long MIN_PART_SIZE = 5L * 1024 * 1024;
+
+    private static final int MAX_PARTS = 10000;
+
+    private final IceClient iceClient;
 
     private final MpsProperties mpsProperties;
 
     private final OSS ossClient;
 
-    public AliyunMpsVideoStorageStrategy(MpsClient mpsClient,
+    public AliyunMpsVideoStorageStrategy(IceClient iceClient,
                                          MpsProperties mpsProperties,
                                          OSS ossClient) {
-        this.mpsClient = mpsClient;
+        this.iceClient = iceClient;
         this.mpsProperties = mpsProperties;
         this.ossClient = ossClient;
     }
@@ -49,45 +61,56 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
     @Override
     public VideoUploadTicket initUpload(VideoPrepareCmd cmd) {
         String objectKey = buildInputObjectKey(cmd.getUserId(), cmd.getVideoKey(), suffix(cmd.getFileName()));
-        String uploadUrl = presignPut(objectKey);
+        long fileSize = cmd.getFileSize() == null ? 0L : cmd.getFileSize();
+        long partSize = resolvePartSize(fileSize);
+        int partCount = countParts(fileSize, partSize);
+
+        InitiateMultipartUploadRequest request = new InitiateMultipartUploadRequest(
+                mpsProperties.getBucket(), objectKey);
+        InitiateMultipartUploadResult result = ossClient.initiateMultipartUpload(request);
+        String uploadId = result.getUploadId();
 
         return VideoUploadTicket.builder()
                 .videoKey(cmd.getVideoKey())
                 .provider(PROVIDER)
-                .providerVideoId(objectKey)
-                .uploadMode(VideoUploadMode.PRESIGNED_PUT)
-                .parts(List.of(PresignedPart.builder()
-                        .partNumber(1)
-                        .url(uploadUrl)
-                        .build()))
+                .providerVideoId(uploadId)
+                .uploadMode(VideoUploadMode.OSS_MULTIPART)
+                .uploadId(uploadId)
+                .parts(presignParts(objectKey, uploadId, partCount))
                 .objectKey(objectKey)
-                .partSize(cmd.getFileSize() == null ? 0L : cmd.getFileSize())
+                .partSize(partSize)
                 .build();
     }
 
     @Override
     public VideoUploadTicket refreshUpload(VideoAssetContext ctx, String uploadId) {
-        String objectKey = ctx.getObjectKey();
-        String uploadUrl = presignPut(objectKey);
+        String currentUploadId = StringUtils.defaultIfBlank(ctx.getProviderVideoId(), uploadId);
+
+        if (StringUtils.isBlank(currentUploadId)) {
+            throw new IllegalStateException("上传会话已失效，请重新上传");
+        }
+
+        long fileSize = ctx.getSize() == null ? 0L : ctx.getSize();
+        long partSize = resolvePartSize(fileSize);
+        int partCount = countParts(fileSize, partSize);
 
         return VideoUploadTicket.builder()
                 .videoKey(ctx.getVideoKey())
                 .provider(PROVIDER)
-                .providerVideoId(ctx.getProviderVideoId())
-                .uploadMode(VideoUploadMode.PRESIGNED_PUT)
-                .parts(List.of(PresignedPart.builder()
-                        .partNumber(1)
-                        .url(uploadUrl)
-                        .build()))
-                .objectKey(objectKey)
-                .partSize(ctx.getSize() == null ? 0L : ctx.getSize())
+                .providerVideoId(currentUploadId)
+                .uploadMode(VideoUploadMode.OSS_MULTIPART)
+                .uploadId(currentUploadId)
+                .parts(presignParts(ctx.getObjectKey(), currentUploadId, partCount))
+                .objectKey(ctx.getObjectKey())
+                .partSize(partSize)
                 .build();
     }
 
     @Override
     public VideoStatusEnum completeUpload(VideoAssetContext ctx, String uploadId, List<UploadedPart> parts) {
-        String outputObjectKey = buildOutputObjectKey(ctx.getVideoKey());
+        completeMultipart(ctx);
 
+        String outputObjectKey = buildOutputObjectKey(ctx.getVideoKey());
         MpsTranscodeJob job = MpsTranscodeJob.builder()
                 .inputBucket(mpsProperties.getBucket())
                 .inputLocation(mpsProperties.getOutputLocation())
@@ -99,7 +122,7 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
                 .templateId(mpsProperties.getTemplateId())
                 .build();
 
-        String jobId = mpsClient.submitTranscodeJob(job);
+        String jobId = iceClient.submitTranscodeJob(job);
         ctx.setProviderVideoId(jobId);
 
         log.info("==> MPS 转码已提交, videoKey: {}, jobId: {}, output: {}",
@@ -114,8 +137,8 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
         }
 
         try {
-            MpsJobInfo job = mpsClient.queryJob(ctx.getProviderVideoId());
-            VideoStatusEnum status = mapState(job.getState());
+            IceJobInfo job = iceClient.queryJob(ctx.getProviderVideoId());
+            VideoStatusEnum status = mapState(job.getStatus());
 
             if (status == null) {
                 return null;
@@ -124,7 +147,6 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
             return VideoStatusSnapshot.builder()
                     .status(status)
                     .duration(job.getDuration())
-                    .coverUrl(job.getCoverUrl())
                     .build();
         } catch (Exception e) {
             log.warn("刷新 MPS 状态失败, jobId: {}", ctx.getProviderVideoId(), e);
@@ -166,6 +188,68 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
         }
     }
 
+    private void completeMultipart(VideoAssetContext ctx) {
+        String uploadId = ctx.getProviderVideoId();
+
+        if (StringUtils.isBlank(uploadId)) {
+            throw new IllegalStateException("上传会话已失效，请重新上传");
+        }
+
+        PartListing listing = ossClient.listParts(new ListPartsRequest(
+                mpsProperties.getBucket(), ctx.getObjectKey(), uploadId));
+        List<PartSummary> uploadedParts = listing == null ? null : listing.getParts();
+
+        if (uploadedParts == null || uploadedParts.isEmpty()) {
+            throw new IllegalStateException("未检测到已上传分片");
+        }
+
+        List<PartETag> partETags = uploadedParts.stream()
+                .map(part -> new PartETag(part.getPartNumber(), part.getETag()))
+                .toList();
+
+        ossClient.completeMultipartUpload(new CompleteMultipartUploadRequest(
+                mpsProperties.getBucket(), ctx.getObjectKey(), uploadId, partETags));
+    }
+
+    private List<PresignedPart> presignParts(String objectKey, String uploadId, int partCount) {
+        List<PresignedPart> parts = new ArrayList<>(partCount);
+
+        for (int partNumber = 1; partNumber <= partCount; partNumber++) {
+            GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(
+                    mpsProperties.getBucket(), objectKey);
+            request.setMethod(HttpMethod.PUT);
+            request.setExpiration(expiration());
+            request.addQueryParameter("partNumber", String.valueOf(partNumber));
+            request.addQueryParameter("uploadId", uploadId);
+
+            parts.add(PresignedPart.builder()
+                    .partNumber(partNumber)
+                    .url(ossClient.generatePresignedUrl(request).toString())
+                    .build());
+        }
+
+        return parts;
+    }
+
+    private long resolvePartSize(long fileSize) {
+        long partSize = Math.max(MIN_PART_SIZE, mpsProperties.getPartSize());
+
+        if (fileSize > 0) {
+            while ((fileSize + partSize - 1) / partSize > MAX_PARTS) {
+                partSize *= 2;
+            }
+        }
+
+        return partSize;
+    }
+
+    private int countParts(long fileSize, long partSize) {
+        if (fileSize <= 0) {
+            return 1;
+        }
+        return (int) ((fileSize + partSize - 1) / partSize);
+    }
+
     private String buildInputObjectKey(Long userId, String videoKey, String suffix) {
         return withTrailingSlash(mpsProperties.getInputPrefix()) + userId + "/" + videoKey + suffix;
     }
@@ -173,14 +257,6 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
     private String buildOutputObjectKey(String videoKey) {
         return withTrailingSlash(mpsProperties.getOutputPrefix()) + videoKey
                 + StringUtils.defaultIfBlank(mpsProperties.getOutputSuffix(), ".mp4");
-    }
-
-    private String presignPut(String objectKey) {
-        GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(
-                mpsProperties.getBucket(), objectKey);
-        request.setMethod(HttpMethod.PUT);
-        request.setExpiration(expiration());
-        return ossClient.generatePresignedUrl(request).toString();
     }
 
     private Date expiration() {
@@ -224,9 +300,9 @@ public class AliyunMpsVideoStorageStrategy implements VideoStorageStrategy {
         }
 
         return switch (state) {
-            case "TranscodeSuccess" -> VideoStatusEnum.READY;
-            case "TranscodeFail", "TranscodeCancelled" -> VideoStatusEnum.FAILED;
-            case "Submitted", "Transcoding", "Analyzing" -> VideoStatusEnum.TRANSCODING;
+            case "Success" -> VideoStatusEnum.READY;
+            case "Failed" -> VideoStatusEnum.FAILED;
+            case "Init", "Processing" -> VideoStatusEnum.TRANSCODING;
             default -> null;
         };
     }

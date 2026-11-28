@@ -40,6 +40,7 @@
     <aliyun-sdk-oss.version>3.17.4</aliyun-sdk-oss.version>
     <aliyun-java-sdk-vod.version>2.16.5</aliyun-java-sdk-vod.version>
     <aliyun-java-sdk-mts.version>3.3.68</aliyun-java-sdk-mts.version>
+    <aliyun-ice.version>6.20.3</aliyun-ice.version>
     <jaxb-api.version>2.3.1</jaxb-api.version>
     <activation.version>1.1.1</activation.version>
     <jaxb-runtime.version>2.3.3</jaxb-runtime.version>
@@ -141,6 +142,13 @@
         <groupId>com.aliyun</groupId>
         <artifactId>aliyun-java-sdk-mts</artifactId>
         <version>${aliyun-java-sdk-mts.version}</version>
+      </dependency>
+
+      <!-- 阿里云智能媒体服务 IMS/ICE -->
+      <dependency>
+        <groupId>com.aliyun</groupId>
+        <artifactId>ice20201109</artifactId>
+        <version>${aliyun-ice.version}</version>
       </dependency>
 
       <!-- 快手 Buffer Trigger -->

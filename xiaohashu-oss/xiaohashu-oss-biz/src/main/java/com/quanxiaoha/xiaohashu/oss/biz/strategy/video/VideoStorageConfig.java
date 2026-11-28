@@ -3,7 +3,7 @@ package com.quanxiaoha.xiaohashu.oss.biz.strategy.video;
 import com.aliyun.oss.OSS;
 import com.quanxiaoha.xiaohashu.oss.biz.config.MinioProperties;
 import com.quanxiaoha.xiaohashu.oss.biz.config.MpsProperties;
-import com.quanxiaoha.xiaohashu.oss.biz.mps.MpsClient;
+import com.quanxiaoha.xiaohashu.oss.biz.ice.IceClient;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl.AliyunMpsVideoStorageStrategy;
 import com.quanxiaoha.xiaohashu.oss.biz.strategy.video.impl.MinioVideoStorageStrategy;
 import io.minio.MinioClient;
@@ -29,10 +29,10 @@ public class VideoStorageConfig {
 
     @Bean
     public VideoStorageStrategy aliyunMpsVideoStorageStrategy(
-            MpsClient mpsClient,
+            IceClient iceClient,
             MpsProperties mpsProperties,
             @Qualifier("mpsOssClient") OSS mpsOssClient) {
-        return new AliyunMpsVideoStorageStrategy(mpsClient, mpsProperties, mpsOssClient);
+        return new AliyunMpsVideoStorageStrategy(iceClient, mpsProperties, mpsOssClient);
     }
 
     @Bean
